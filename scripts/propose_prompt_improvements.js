@@ -15,7 +15,9 @@
 // stage a change. Any failure downgrades the run to a report-only PR.
 //
 // Env:
-//   ANTHROPIC_API_KEY     required (unless using FAKE_PROPOSAL_FILE)
+//   Anthropic credentials required (unless using FAKE_PROPOSAL_FILE): Workload
+//                         Identity Federation in Actions, ANTHROPIC_API_KEY or
+//                         `ant auth login` locally (see docs/setup.md)
 //   GITHUB_TOKEN          required for gh (provided by Actions)
 //   PROMPT_REVIEW_SINCE   optional YYYY-MM-DD (default: until - 7d)
 //   PROMPT_REVIEW_UNTIL   optional YYYY-MM-DD, exclusive (default: today UTC)
@@ -369,7 +371,6 @@ function unifiedish(oldText, newText) {
 }
 
 async function callModel(meta) {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set');
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const completion = await generateText({

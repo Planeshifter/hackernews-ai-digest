@@ -37,6 +37,10 @@ async function retryWithBackoff(fn, retries = CONFIG.MAX_RETRIES, context = '') 
   try {
     return await fn();
   } catch (error) {
+    const status = error?.status || error?.response?.status;
+    if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+      throw error;
+    }
     if (retries > 0) {
       console.log(`[${new Date().toISOString()}] Retry ${CONFIG.MAX_RETRIES - retries + 1}/${CONFIG.MAX_RETRIES} for ${context}`);
       await sleep(CONFIG.RETRY_DELAY);
@@ -182,7 +186,9 @@ async function isAIRelated(title) {
     
   } catch (error) {
     console.error(`[${new Date().toISOString()}] ERROR classifying story:`, error.message);
-    return false;
+    // A failed classification is not evidence that a story is unrelated to AI.
+    // Abort collection rather than silently publishing an incomplete edition.
+    throw error;
   }
 }
 
@@ -276,18 +282,12 @@ async function fetchNewestStories() {
     
   } catch (error) {
     console.error(`[${new Date().toISOString()}] ERROR fetching stories:`, error.message);
-    return [];
+    throw error;
   }
 }
 
 async function main() {
   const startTime = Date.now();
-  
-  // Check API key
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error(`[${new Date().toISOString()}] ERROR: ANTHROPIC_API_KEY environment variable is not set`);
-    process.exit(1);
-  }
   
   // Fetch and process stories
   const rawStories = await fetchNewestStories();

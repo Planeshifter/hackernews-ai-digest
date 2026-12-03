@@ -155,12 +155,6 @@ const { SUBMISSION_PROMPT, DISCUSSION_PROMPT } = require('./prompts.js');
 async function main() {
   const startTime = Date.now();
   
-  // Check API key
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error(`[${new Date().toISOString()}] ERROR: ANTHROPIC_API_KEY environment variable is not set`);
-    process.exit(1);
-  }
-  
   // Load stories
   const storiesPath = path.join(__dirname, '..', 'data', 'stories.json');
   console.log(`[${new Date().toISOString()}] Loading stories from: ${storiesPath}`);
