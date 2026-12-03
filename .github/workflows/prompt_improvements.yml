@@ -25,10 +25,12 @@ on:
   schedule:
     - cron: '0 6 * * 1'
 
-# Least privilege: only what is needed to push a branch and open a draft PR.
+# Least privilege: only what is needed to push a branch and open a draft PR,
+# plus id-token for Anthropic Workload Identity Federation.
 permissions:
   contents: write
   pull-requests: write
+  id-token: write
 
 # Never let two runs overlap; the later one waits rather than cancelling.
 concurrency:
@@ -61,13 +63,16 @@ jobs:
       - name: 'Assert guardrails present'
         run: 'node scripts/guardrails.js'
 
-      # The one script step. Secrets are passed ONLY as env, never echoed.
+      # The one script step. Secrets are passed ONLY as env, never echoed;
+      # the ANTHROPIC_* values are WIF identifiers, not secrets.
       # GH_TOKEN authenticates the gh CLI; GITHUB_TOKEN is used by git push.
       - name: 'Propose prompt improvements'
         run: 'node scripts/propose_prompt_improvements.js'
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PROMPT_REVIEW_SINCE: ${{ github.event.inputs.since }}

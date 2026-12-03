@@ -20,6 +20,21 @@ jobs:
     # Define the type of virtual host machine:
     runs-on: 'ubuntu-latest'
 
+    # id-token lets the job request a GitHub OIDC token, which the scripts
+    # exchange for a short-lived Anthropic token (Workload Identity Federation).
+    # contents and pull-requests let the final step open the digest PR.
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+
+    # Workload Identity Federation settings (identifiers, not secrets):
+    env:
+      ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+      ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+      ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+      ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+
     # Define the sequence of job steps...
     steps:
       # Checkout the repository:
@@ -41,17 +56,11 @@ jobs:
       # Create daily stories:
       - name: 'Create daily stories'
         run: 'node scripts/create_daily_stories.js'
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
         timeout-minutes: 30
 
       # Create daily digest:
       - name: 'Create daily digest'
         run: 'node scripts/create_daily_digest.js'
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
         timeout-minutes: 60
 
       # Generate a unique timestamp for the PR title:

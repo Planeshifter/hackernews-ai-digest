@@ -71,9 +71,73 @@ test('SDK sends Anthropic authentication and native Messages requests without ne
   status = 429;
   await assert.rejects(generateText(params), error => error.status === 429);
   assert.equal(calls, 2);
-  delete process.env.ANTHROPIC_API_KEY;
-  await assert.rejects(generateText(params), /ANTHROPIC_API_KEY is not set/);
-  assert.equal(calls, 2);
+});
+
+test('GitHub Actions authenticates with Workload Identity Federation and a fresh OIDC token per exchange', async t => {
+  const wif = {
+    ANTHROPIC_FEDERATION_RULE_ID: 'fdrl_test',
+    ANTHROPIC_ORGANIZATION_ID: '00000000-0000-0000-0000-000000000000',
+    ANTHROPIC_SERVICE_ACCOUNT_ID: 'svac_test',
+    ANTHROPIC_WORKSPACE_ID: 'wrkspc_test',
+    ACTIONS_ID_TOKEN_REQUEST_URL: 'https://runner.example/idtoken?api-version=2.0',
+    ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'gh-request-token',
+  };
+  const cleared = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_PROFILE', 'ANTHROPIC_BASE_URL'];
+  const saved = Object.fromEntries([...Object.keys(wif), ...cleared].map(k => [k, process.env[k]]));
+  const originalFetch = globalThis.fetch;
+  const originalLoadEnvFile = process.loadEnvFile;
+  Object.assign(process.env, wif);
+  for (const k of cleared) delete process.env[k];
+  // Keep a developer's local .env key out of this test.
+  process.loadEnvFile = () => {};
+  const modulePath = require.resolve('./claude.js');
+  delete require.cache[modulePath];
+  const fresh = require('./claude.js');
+  t.after(() => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    globalThis.fetch = originalFetch;
+    process.loadEnvFile = originalLoadEnvFile;
+    delete require.cache[modulePath];
+  });
+
+  let githubCalls = 0;
+  const assertions = [];
+  let messageCalls = 0;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(String(url));
+    const headers = new Headers(init.headers);
+    if (u.host === 'runner.example') {
+      assert.equal(u.searchParams.get('audience'), 'https://api.anthropic.com');
+      assert.equal(headers.get('authorization'), 'Bearer gh-request-token');
+      return Response.json({ value: `github-jwt-${++githubCalls}` });
+    }
+    if (u.pathname === '/v1/oauth/token') {
+      const body = JSON.parse(init.body);
+      assert.equal(body.grant_type, 'urn:ietf:params:oauth:grant-type:jwt-bearer');
+      assert.equal(body.federation_rule_id, 'fdrl_test');
+      assert.equal(body.organization_id, wif.ANTHROPIC_ORGANIZATION_ID);
+      assert.equal(body.workspace_id, 'wrkspc_test');
+      assertions.push(body.assertion);
+      // Short enough that the next request must exchange again.
+      return Response.json({ access_token: `sk-ant-oat01-${assertions.length}`, token_type: 'Bearer', expires_in: 10 });
+    }
+    assert.equal(u.pathname, '/v1/messages');
+    messageCalls++;
+    assert.equal(headers.get('authorization'), `Bearer sk-ant-oat01-${assertions.length}`);
+    assert.equal(headers.get('x-api-key'), null);
+    assert.equal(headers.get('anthropic-workspace-id'), null);
+    return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] });
+  };
+
+  const params = { model: 'claude-haiku-5-5', max_tokens: 16, messages: [{ role: 'user', content: 'hi' }] };
+  assert.equal(await fresh.generateText(params), 'ok');
+  assert.equal(await fresh.generateText(params), 'ok');
+  assert.equal(messageCalls, 2);
+  // GitHub tokens are single-use (jti), so each exchange must send a new one.
+  assert.deepEqual(assertions, ['github-jwt-1', 'github-jwt-2']);
 });
 
 // Evaluate entry points without their automatic main() call or filesystem,
@@ -158,4 +222,35 @@ test('Anthropic credit exhaustion aborts digest without writing output', async (
   await assert.rejects(vm.runInContext('main()', context), /exit 1/);
   assert.equal(calls, 1);
   assert.equal(writes, 0);
+});
+
+test('story collection aborts on permanent Anthropic errors without retries or writes', async () => {
+  for (const status of [400, 401, 403, 404]) {
+    let calls = 0;
+    let writes = 0;
+    const failure = Object.assign(new Error('Anthropic configuration error'), { status });
+    const context = loadPipeline('create_daily_stories.js', {
+      fs: { writeFileSync: () => { writes++; } },
+      axios: { get: async url => ({ data: url.includes('topstories') ? [1] : {
+        id: 1, title: 'AI research', score: 10, descendants: 3,
+        time: Math.floor((Date.now() - 24 * 60 * 60 * 1000) / 1000),
+      } }) },
+      './claude.js': { generateText: async () => { calls++; throw failure; } },
+    });
+    await assert.rejects(vm.runInContext('main()', context), error => error === failure);
+    assert.equal(calls, 1);
+    assert.equal(writes, 0);
+  }
+});
+
+test('story classification retries a transient Anthropic rate limit', async () => {
+  let calls = 0;
+  const context = loadPipeline('create_daily_stories.js', {
+    './claude.js': { generateText: async () => {
+      if (++calls === 1) throw Object.assign(new Error('Rate limited'), { status: 429 });
+      return '{"is_ai":true}';
+    } },
+  });
+  assert.equal(await vm.runInContext('isAIRelated("AI research")', context), true);
+  assert.equal(calls, 2);
 });
