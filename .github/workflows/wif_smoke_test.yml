@@ -1,0 +1,39 @@
+# TEMPORARY: verifies Workload Identity Federation through scripts/claude.js
+# with one small Claude call. Remove this file before merging.
+name: 'WIF smoke test'
+
+on:
+  push:
+    branches:
+      - 'philipp/wif-auth'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: 'ubuntu-latest'
+    timeout-minutes: 10
+    env:
+      ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+      ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+      ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+      ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: 'npm ci'
+      - name: 'Call Claude through scripts/claude.js'
+        run: |
+          node -e "
+            require('./scripts/claude.js').generateText({
+              model: 'claude-haiku-5-5',
+              max_tokens: 32,
+              thinking: { type: 'disabled' },
+              messages: [{ role: 'user', content: 'Reply with exactly: WIF OK' }],
+            }).then(text => console.log('Claude replied:', text))
+              .catch(error => { console.error(error); process.exit(1); });
+          "
