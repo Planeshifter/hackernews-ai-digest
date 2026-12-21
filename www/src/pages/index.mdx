@@ -675,609 +675,530 @@ Most of the thread is about two things: how to place this release in Mistral's c
 
 ---
 
-## AI Submissions for Mon Dec 14 2026 {{ 'date': '2026-12-14T13:18:08.518Z' }}
+## AI Submissions for Tue Dec 15 2026 {{ 'date': '2026-12-15T07:58:54.554Z' }}
 
-### DeepSeek-v4.1-Flash-1214
+### OpenPilot 1.0
 
-#### [Submission URL](https://api-docs.deepseek.com/zh-cn/updates/) | 2237 points | by [dares2573](https://news.ycombinator.com/user?id=dares2573) | [942 comments](https://news.ycombinator.com/item?id=50889013)
+#### [Submission URL](https://blog.comma.ai/openpilot1.0/) | 804 points | by [aghuang](https://news.ycombinator.com/user?id=aghuang) | [300 comments](https://news.ycombinator.com/item?id=50909348)
 
-**DeepSeek-V4.1-Flash-1214 keeps the same `deepseek-flash` model name and the same price, but it is built to run long computer-use tasks and cuts wall-clock time by calling tools in parallel.** The web app, mobile app and API all switched to it at once, so existing integrations pick it up without changes. DeepSeek says it was trained jointly on Nvidia GPUs and Ascend 950DT chips.
+**For the first time, one end-to-end model controls steering, gas, and brakes in openpilot.** It was trained on 10 million minutes of human driving, and comma says nobody hand-wrote rules for red lights, lane keeping, or curve slowdowns. The model was only asked how a human would steer and accelerate given the video.
 
-Claimed gains over the 1017 build:
+The history: steering moved to a learned policy in 2021, acceleration followed in beta in 2022, and 1.0 ships both together. Ten years after the 0.1 alpha, comma claims this was the first end-to-end driving policy shipped to real users.
 
-- **Terminal Bench 4.1:** 61.1
-- **Terminal Bench Science 0.1:** 46.5
-- **SWE-sweep:** 13.1
-- **OSWorld V2.1:** 83.3, scored on an 82-question offline subset so the model can't look answers up
-- **THU-ResearchMath:** 65.7, on a private set of 65 research-level problems from Tsinghua
+- **Reach:** 335 supported cars from 26 brands (Toyota, Hyundai, Ford, Rivian among them), 420M+ miles driven, 102 releases.
+- **Hardware:** the comma four device, which comma says installs in about 5 minutes.
+- **Driver monitoring:** vision-based, with new always-on sleep detection that runs even when openpilot isn't engaged, which works like a forward-collision warning for drowsiness.
+- **Openness:** code, research, and datasets are public, and it's free to use, fork, and ship. The repo has 64k stars and 972 contributors.
 
-The post gives no previous-version numbers for these, so the size of the "significant" improvement isn't verifiable. Coding-agent scores come from the Claude Code harness, and the math set is private, so none of it can be reproduced independently.
+comma says it beats NVIDIA Alpamayo and Qwen-Drive on NVIDIA's own driving benchmark. That is a self-reported open-loop result, and the post gives no numbers. It is still a driver-assist system: the tagline is "Hands off. Eyes on," and the driver must stay attentive.
 
-Output length is roughly unchanged. The speedup comes from parallel tool calls, which means fewer round trips spent waiting on tool results.
+The thread is mostly owner testimonials, with a safety-record challenge and a long side argument about how to measure autonomous-driving safety.
 
-The headline feature is **computer use**: given permissions and a clear instruction, the model operates the machine in the background and reads the screen. It works inside DeepSeek Harness, Codex, Claude Code and OpenCode, with backends including DSH CUA, Trycua and Codex CUA. DeepSeek also says project-from-scratch builds (3D modeling, dynamic video scene reconstruction) and the operator-writing and infrastructure skills needed for self-training have improved.
+**Owners say it's a better adaptive cruise, not self-driving.** The top commenter bought a comma for stop-and-go freeway commuting. His Subaru's lane keep ping-pongs between lane edges, and its ACC drops to hold at every full stop. He calls it the best quality-of-life purchase he's made. Others agree: one Exmoor-style long-term user calls it "a really good adaptive cruise control" that removes the small-adjustment burden, and another says SunnyPilot with MADS mode lets him do 6+ hour road trips without fatigue. One commenter noted that comma already sells it that way. Another reported 35,000+ miles with a single lane departure (on wet road with leftover construction lines), which a Kia owner said was far better than their car's weekly errors.
 
-The same changelog page shows the pace of this line. V4.1-Flash launched in September, 1017 followed in October, and 1214 arrived in December. In between, DeepSeek opened its in-house search API and, on 2026-11-13, an "everything bundle" API: server-side web search, URL reading, file input and a safety-check flag. That is a lot of surface area for a model sold as the small one.
+**Driver monitoring is the main complaint.**
+- Exmoor says it complains if he tilts his head or glances off-axis. Another owner says it flags a coffee cup as a phone.
+- Others report the opposite: one can look down at a phone below the screen without triggering it.
+- Someone noted that most new cars now behave this way.
+- comma's founder-side account (adeebshihadeh) asked for logs to fix it.
+- Owners say the thresholds can be loosened in code, or monitoring removed entirely. Whether that risks a ban from comma's services is disputed. One user has run fully offline and never registered. Another thinks comma's paid services are overpriced and objects to the founder's personality, while still respecting the team.
 
-The thread starts with benchmarks but ends up on data privacy. The common thread is that commenters think the headline numbers miss what matters for a cheap model.
+**The original ping-pong complaint got diagnosed.** Several said the car probably has only lane departure warning rather than true lane centering. Others said a Honda Civic has both and still ping-pongs. A Subaru user said ping-ponging usually means the car profile or torque settings need tuning.
 
-**Benchmarks undervalue "good enough, fast, cheap."** seizethecheese's argument is that benchmark designers keep recalibrating quality difficulty, so cost and speed get distorted. Tasks that most real users care about are labelled "saturated" and dropped. salt4034 spelled out the consequence: cheap models drop toward 0% while frontier models score 50%, like a bar chart with a non-zero baseline. Taken to the extreme, only Millennium-level problems would remain. Proposed fixes:
-- **Recycle saturated tasks:** setopt suggested using them to measure time-to-90%-correct or score per token.
-- **Early-vote arenas:** seizethecheese's own idea, which they admit runs against normal arena methodology.
-- **Personal metrics:** Bayart ranks models by time and cost per feature, given that tests pass.
+**How it controls the car.** Answers converged: it connects to the CAN bus and sends commands to the steering actuators and the ACC/throttle path that the car already has. adeebshihadeh pointed to the opendbc repo.
 
-**Pareto frontier skepticism.** Onavo said a flash model only matters if it sits on the cost/quality frontier, with Luna and Terra as the competitors. seizethecheese countered that the frontier is calibrated to tasks solved by about half of frontier intelligence, so it only holds for that calibration. anewhnaccount2 added that with more dimensions, most systems end up on the frontier and "moving the frontier" loses meaning.
+**Safety record.** druidsbane cited an NHTSA document listing at least 2 crashes and 3 fatalities. That set off a benchmarking debate:
+- rco8786 argued the bar is crashes per mile compared with humans, not zero.
+- sigmoid10 refined this to at-fault crashes per distance, since even perfect drivers get hit by others, and suggested insurers may be the best source of data.
+- Someone linked a Swiss Re analysis of Waymo. Others pointed out there is no equivalent for comma, because aftermarket installs are rarely reported to insurers. Another noted that Waymo's deep pockets could distort claims data by paying off claims directly.
 
-**Are US labs sandbagging or just behind?** cmrdporcupine noted that DeepSeek's costs are known, many providers host it, and you can self-host, whereas it's unknown whether the frontier labs' small models are profitable. qlte and tkz1312 thought DeepSeek's price pressure and efficiency work (e.g. flashMLA) forced Luna and Haiku pricing. switchbak suspected the labs are holding back a DeepSeek-like model. 59nadir rejected this as "waiting for the dumb guy's masterplan": Hydrogen costs far more than DS4 hosts, and Luna and Terra have been worse than DS4 in their own use. electroglyph's reality check: the model is amazing for its size on simple tasks but hallucinates heavily and can't do much that frontier models can.
+**Side threads.** One commenter asked whether insurance stays valid with a comma installed, with no answer. A short argument over whether a reply was AI-written ended with most saying it was just a normal summary.
 
-**Code-quality guardrails.** ozgrakkurt worried that a model leaving confusing comments, weak tests or bloated code erodes productivity over time. Bayart and latentsea answered with deterministic constraints. Bayart suggested hard rules as code and reference checks the agents can't see. latentsea suggested banning comments and capping file length and cyclomatic complexity.
+The open question is how safety should be measured for aftermarket driver-assist systems, since the usual data sources don't cover them.
 
-**Practical caveat on caching.** neuronexmachina warned that Claude Code's breakpoint-based caching mismatches DeepSeek's prefix caching. Cache hits are 50x cheaper than misses, so Pi or DeepSeek's own dsh get much better hit rates (>99%). Aurornis said Claude Code can reach high hit rates too, though some cache-invalidating cases may remain.
+### Gemini Decision 2
 
-**Privacy fight.** Aurornis flagged that DeepSeek's official API and harness have a weak training-data opt-out that contradicts its terms of service, and that no one could get a response from support. Cheap resellers may also route to unnamed providers in China. The sub-thread then split:
-- **Nobody can be trusted:** advael assumes every provider collects conversations and that only controlling the inference endpoint gives a real guarantee.
-- **Trust is a spectrum:** Aurornis called the binary framing unhelpful and preferred jurisdictions with stronger data laws. cgio and Danox quipped that no European equivalent exists.
-- **AWS guarantees:** coredog64 said AWS offers strong no-training guarantees. codebje replied that liability is capped at the service cost and the guarantee rests on detection and reputational risk. ta20240528 asked whether anyone has audited it. sterlind thought zero data retention is credible, with a wiretap or warrant as the exception.
-- **Technical alternatives:** msh named Tinfoil.sh, Confer and maple.ai for end-to-end privacy.
+#### [Submission URL](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/) | 378 points | by [ravenical](https://news.ycombinator.com/user?id=ravenical) | [108 comments](https://news.ycombinator.com/item?id=50911482)
 
-Separately, spwa4 claimed Anthropic and OpenAI gate or silently sabotage security, bio and ML work, which would push users to Google or DeepSeek. No one backed this up in the thread.
+**Gemini Decision 2 skips text generation entirely.** You hand it an input (text, image, audio, video, or PDF) plus fixed questions, and it returns probability scores for each option in a single forward pass. That makes it a replacement for custom classifiers and slow "LLM-as-judge" calls, not another chat model.
 
-### Gemini Agent
+The pricing follows from that design: **$0.10 per 1M input tokens and $0 for output**, unchanged from Gemini Decision 1. Google quotes end-to-end latency of 120-170 ms, and one request can carry hundreds of yes/no, multiple-choice, or rubric-scoring questions against a shared input of up to 256K tokens. Its demos include scoring 2,330 decisions on a video in 9.7 seconds and checking 100 PDF contracts for signatures in under a second.
 
-#### [Submission URL](https://gemini.google/overview/agent/) | 569 points | by [asdfologist](https://news.ycombinator.com/user?id=asdfologist) | [274 comments](https://news.ycombinator.com/item?id=50893169)
+Google also claims:
+- **A tie for the top spot on the Artificial Analysis Decision Index at 79**, up 13 points. The index is a third-party benchmark, but the post doesn't show the full comparison table.
+- The biggest gains are in multi-step reasoning, long-context work, rubric scoring, multilingual understanding, and native multimodal tasks.
+- **Production use inside Google:** YouTube uses it for recommendation quality signals, and Shopping retrieval uses it to rank offers.
+- **Volume:** more than 30 billion decisions have been scored since the Decisions API launched last month.
 
-**Google is folding its agent features into a single, never-ending chat** inside Gemini, and it's free: no subscription, on Android, iOS, web, macOS and Windows. You pick "Agent" at the top of the left menu, talk (voice or text, with camera or screen sharing), and hand off background tasks while ordinary questions keep flowing in the same thread.
+The API is `client.decisions.create`, on the `v1beta` API version. Each question is typed as `noul` (yes/no), `choice`, or `score`. Scores come back with a confidence value. Agent builders are the clearest fit: tool selection, query routing, screen-state checks before a click, and single-call reranking for RAG.
 
-The pitch is two-part:
+It's available now in Google AI Studio, and in public preview in Gemini for business. Most of the evidence is Google's own demos and customer anecdotes, so calibration on your own data is the thing to test before swapping out a classifier.
 
-- **Proactive mode:** a morning brief built from Gmail and Calendar, then quiet nudges for schedule conflicts, unpaid bills or urgent email.
-- **Delegated legwork:** pulling details from emails onto your calendar, drafting Gmail replies, comparing prices, and calling local businesses (U.S., Canada, Australia). In the U.S. it can also check out with Google Pay.
+The thread's most concrete contribution is a benchmark, and its main tension is whether Gemini Decision 2's higher price over cheaper decision models is justified.
 
-The guardrail is explicit confirmation: Gemini asks before sending messages, editing your calendar, booking or paying, and you can watch progress live. That's the right default, though the page's closing "Supervise closely, interrupt when needed" suggests Google expects it to make mistakes.
+**Real-world benchmarks:**
+- **Latin grammar (spudlyo):** On classifying why a word takes a given case, GD2 scored 86.61 overall. That compares with 45.25 for Jev, 17.73 for GD1 and 12.44 for Luna. The larger frontier models were still better: Argon 96.47 at $7.23 and DeepSeek 91.99 at $2.18, versus GD2 at $1.17. spudlyo may replace Argon given the speed and cost gap.
+- **Coin identification (dgacmu):** About 93% accuracy on both year and type across 188 images, better than anything else at comparable cost. It runs roughly 2x the cost of gemini-2.5-flash-lite, but the whole run cost about $0.05. nostrebored replied that OpenAI models have largely caught up on image extraction at a reasonable cost/benefit.
+- **Magic: The Gathering (pjm331):** In early tests it beat Qwen4-35B-A3B on a research engine, which pjm331 admits may not mean much.
 
-The catch is reach. Rollout covers only the US, Canada, Australia and South Korea, for users 18+ on personal Google accounts, so Workspace accounts are out. The page also hedges with "limits apply" and "subscription may apply," without saying what the limits are. Existing chats and Notebooks stay as they are. The native integrations (Gmail, Calendar, Drive) need no third-party setup, which is Google's real edge over standalone agents, though the page shows nothing about how well it handles the open web.
+**Is the price premium worth it?** Havoc argued that more than 2x the price of Jev is a tough sell, since many decision pipelines are one-offs where good decisions don't compound. A Googler (guiambros) countered that decision models often gate expensive thinking models costing 10-20x more, so a 2x premium can pay for itself. Havoc replied that a 5% quality gain doesn't translate into a 5% cut in expensive calls. liquicity asked whether weaker decision models classify prompt difficulty well enough to serve as routers at all. sklargh added that the premium buys enterprise teams relief from procurement, legal and privacy fights, though reilly3000 noted that GCP terms mean the data isn't trained on but also isn't private. jgilias said the 256K context matters for their case, against Jev's 32K. Havoc answered that the latest Jev has the same size under an experimental flag.
 
-The thread splits between people who found the agent useful in practice and people who were stuck on availability, Workspace limits, and whether agents have mass appeal at all.
+**"Decision-model-shaped problems":** Alexander9 said you must find problems that suit these models. They had been disappointed by Jev out of distribution, suspecting it is Qwen 3.5 and benchmaxxed. They expect Google's pretraining to generalize better. akoboldfrying disagreed in theory: any text generation can be reproduced by repeatedly asking whether to stop and whether the next bit is 1. foolswisdom noted that Jev's makers reportedly curated datasets carefully, which yipinwong dismissed as unproven. psadri said they've evaluated many decision models and found Drex's good on price/performance.
 
-**Early-access praise, and skepticism about it.** The one firsthand account came from tfsh, who has had access for a few weeks. They said the agent surfaces things they had forgotten: a new shop selling a product they'd complained they couldn't find, a delayed delivery, and trailers for a show they follow. Quarrel said OpenAI's Dot feels similar. Two objections followed:
-- tweetle_beetle called this the "honeymoon era" of social media and asked how long before "invisible marketing-driven curation" gets layered on, since the user's attention has monetary value to Google.
-- tensegrist wished for a self-hosted version, because the useful version requires handing over personal data many people find unthinkable. guenthert countered that Google already has that data, and Morromist pointed out that people hand Facebook everything anyway.
+**Why Google might win:**
+- ttul credited decades of scraped web data and billions of daily user interactions.
+- NitpickLawyer added that real-user behavioral signals make that data far more valuable. One example is inferring what an image depicts from where searches stop.
 
-**Do "the masses" want agents?** dominotw said they don't, and offered Meta's Muse as evidence: fewer than a million users out of a billion, they claimed. warkdarrior replied that Muse has 5 million daily actives, which dominotw waved off. Thlom agreed that most agent use looks like spending more money or outsourcing busy work. tfsh argued that early-adopter tools like computers, phones and GPS eventually became infrastructure. dominotw rejected the phone analogy because people queued overnight for the first iPhone.
+**Where decision models will matter:**
+- merlindru argued these models will drive most real automation (robotics, computer use, drive-thru bots) wherever the action set is closed, since chat models are slower and harder to steer.
+- A side thread on AI-built in-house manufacturing software drew skepticism. bpavuk said a past employer rolled back several such tools, and altmanaltman asked who bears liability for modified machine firmware.
+- howunfortunate asked why not have a model build a small custom classifier instead. moffkalast replied that some tasks exceed small models, and that a strong, consistent teacher is needed to autolabel training data anyway.
 
-**Availability and Workspace frustration.**
-- Many people landed on a generic Gemini ad page because they're outside the US, Canada, Australia and South Korea. They asked for the title to mention this. ValentineC blamed Google's risk-averse marketing culture, and dmix blamed fear of the EU. vineyardmike noted the EU disputed Apple for announcing features while excluding the EU, and emsixteen and lmz traded whether skipping the EU follows or sidesteps the rules.
-- Workspace users complained about being second-class. jen20, Quarrel, blinding-streak, kwanbix and jjcm all said paid or grandfathered Workspace accounts get worse access than free @gmail.com ones. jjcm said it's nearly impossible to get an Antigravity plan on a Workspace account. saaaaaam said they can't tell how to get the good Gemini on a Workspace account. gazebo2 thought that confusion was exaggerated. karpovv-boris said the gap runs the other way in some Docs and Sheets features, which are better on Workspace.
+**Self-hosting:**
+- KaoruAoiShiho asked for the best self-hostable decision model.
+- xnx suggested Dgem, and porkloin suggested a quantized clef-2.
+- PippaSedai uses Clef-flash for email triage at about 85% accuracy. apetresc called that abysmal, and rahimnathwani countered that if the output probabilities are well calibrated, you only need to review the low-confidence labels.
 
-**MCP correction.** tomrod and jackfreeman said Google lacks third-party MCP support, but jwithington and BakeInBeens pointed to docs showing MCP in Gemini Enterprise and the consumer app, and warkdarrior linked a separate Workspace agent. On how this differs from a normal agent session with MCPs, hwpky said these agents run 24/7 on a dedicated Firecracker VM with their own filesystem, browser and terminal.
+That calibration point echoes the submission's own caveat: whether the confidence scores can be trusted on your data is the open question.
 
-The unresolved question is whether proactive, always-on assistance is a real mass-market need or a power-user niche, and whether it stays on the user's side once ads are involved.
+### Go Contributions in the LLM Era
 
-### Wait till AI turns its attention to papers in the humanities and social sciences
+#### [Submission URL](https://go.dev/blog/llm-era) | 408 points | by [technics256](https://news.ycombinator.com/user?id=technics256) | [141 comments](https://news.ycombinator.com/item?id=50905666)
 
-#### [Submission URL](https://twitter.com/paulg/status/2132515722815316160) | 226 points | by [ilamont](https://news.ycombinator.com/user?id=ilamont) | [319 comments](https://news.ycombinator.com/item?id=50894420)
+**Go's CL volume has more than doubled year over year across the past three months, and the rate is still accelerating**, according to the Go team. The cause is LLM-generated contributions. "Casual" contributions have tripled, but only 30% of them land, half the previous rate.
 
-Paul Graham's claim is that **the only thing protecting humanities and social science papers from scrutiny has been that nobody reads them**, and that AI is about to end that. He frames the recent wave of AI-assisted detection of bogus science papers as "just the beginning."
+The post is an opinion piece setting out the project's stance. Its thesis: when anyone can summon plausible code from an LLM, the *what* of a contribution is cheap, and the *why* (is it worth merging, and will someone stand behind it) is the scarce part. Go's position is that human review is non-negotiable, because Go underpins security, banking, healthcare and industrial software. Vibe-coded prototypes can get away with black-box testing, but compilers, libraries and operating systems can't.
 
-The post is a single opinion with no evidence attached, so treat it as a prediction rather than a finding. The reply thread is where the actual argument happens, and it splits two ways:
+Two supporting arguments stand out:
 
-- **Nothing to check:** David Galbraith argues that fields without reproducible experiments or hard validation are harder for AI to audit. His conclusion is that the hard sciences pull ahead through a "validation flywheel" while the soft ones stay opinion-driven.
-- **Nobody cared anyway:** Tom Robbins replies that these fields are safe because no one cared whether the papers were correct in the first place. This is the sharper dismissal, and it undercuts Graham's premise that exposure leads to consequences.
+- **Erosion is irreversible.** Simplicity, legibility and maintainability are core Go values. The team says LLMs can't balance them on their own, and once they decay across a large codebase, "the slide is nearly impossible to reverse."
+- **The social contract broke.** Before LLMs, implementing a change cost more than reviewing it, which kept the cycle self-pacing. Now that ratio is inverted. Dumping unreviewed machine output on maintainers violates the mutual respect open source depends on.
 
-The thread's strongest counterpoint is Galbraith's. AI is good at catching statistical errors, duplicated images, and fabricated data, which are failure modes of empirical work. Interpretive scholarship fails differently, through weak arguments or unfalsifiable claims, and there is no clear checklist for flagging those. The post's reach (about 900K views) says more about the appetite for this fight than about any demonstrated capability.
+The team also argues that writing code builds the understanding that drives API changes and simplifications, and that junior engineers who skip it never develop that judgment. It compares this to mathematics, where the path to a proof matters as much as the result.
 
-The thread starts as a fight over what the humanities are worth, then turns into a live test of the post's premise when an academic posts an AI-written paper and commenters audit it.
+The team isn't anti-LLM. It calls them powerful tools in experienced hands and wants human judgment combined with them. The provided text cuts off before the concrete contribution rules, so what the policy requires of contributors isn't visible here. The framing, though, points to authors being expected to review and stand behind anything they submit.
 
-**The humanities-defense argument.** red_admiral objected that the Twitter thread was too dismissive and cited the ACOUP essay, which argues the humanities train empathy, epistemic humility and leadership. mike_hearn pushed back hard on two points:
-- The Sokal hoax was about missing editorial standards, not replication. Humanities papers rarely make falsifiable universal claims, so replication doesn't apply.
-- The essay's claims, such as that the humanities "enrich the soul" or teach people to think, are asserted rather than evidenced. If they were true, he argued, we'd see humanities graduates crossing over into programming or mathematics. GoblinSlayer countered that education in general teaches thinking.
+The thread mostly accepts the Go team's "understand what you submit" rule and then asks how anyone could enforce it. Most of the argument is about detection, incentives and whether holding the line is economically viable.
 
-**Why soft fields resist audit.** ChrisMarshallNY described the soft sciences as blindfolded people describing an elephant, with guesses closer to alchemy because so much about the mind is unmeasured. subsistence234 was harsher: in these fields the desired conclusion is usually set before the research starts. MintsJohn argued that advertising and engagement tooling are applied soft science with huge influence, and simonra suggested rebranding political science as "society engineering."
+**Enforcement is the sore spot.** flowerthoughts notes that the Google ethos of good faith means maintainers spend review time before they know a PR is slop. They suggest more top-down, layered reviews. lantry's team has the same rules (self-review, a short description, you remain responsible) but has no way to verify compliance. They are considering mechanical limits like capping lines changed, which they admit are gameable. uluyol does quick first-pass reviews and asks for structural fixes before looking again. cannonpalms says slop is obvious and about 90% can be ruled out in 30 seconds. nopurpose is pessimistic: the policy leans on human-sounding PR descriptions as proof of understanding, and LLMs will eventually mimic that prose too, removing the last line of defence.
 
-**The experiment that became the real test.** tkgally, a semiretired academic, had Claude run open-ended research autonomously for weeks. One project on the philosophy of language produced a paper he found interesting. He noted there is "no Lean" to verify such work, and that a grad student could use AI to get a PhD on research they barely understand. svnt then cloned the repo and found:
-- Much of the work seemed reconstructed from prior literature the model had already absorbed, including established ML methods.
-- The headline experimental gates could be passed by simple classifiers or deterministic programs.
-- Methodological flaws, such as Claude "losing" because its "UNDETERMINED" outputs were truncated rather than because it couldn't judge the relationship.
+**Ban, reputation, or embrace?**
+- dofm argues unprepared organizations should ban AI-generated PRs until people grasp that responsibility is theirs. Clarified under pushback, the point is that the human should write the description and submit the PR personally, as a kind of signature.
+- rhubarbtree proposes reputation tiers: ban sloppers and fast-track proven contributors. 16bitvoid counters that good contributors drift into sloppiness over time, and has seen it in their own organization.
+- midasz takes the opposite approach on a hobby project: assume AI is involved and build agent-friendly docs, skills and CI architecture checks so outside contributions are handled mostly by Claude plus automated rules. They concede the stakes are low.
 
-svnt posted an AI-assisted replication and review. suddenlybananas was blunter: no central hypothesis, nearly illegible writing, and the AANN example looked like a rip-off of an EMNLP 2024 paper. bpshaver likewise flagged an apparent lack of citations. crab2 defended the work against that last charge, counting 36 arXiv papers in the repo, but still called it AI slop that would only suit an advisor conversation, not reviewers.
+**Can resistance survive competition?** quantummagic asks how long a no-AI stance holds against rivals who go all in, comparing it to digging basements with shovels. gwynforthewyn points to GitHub's declining stability as a possible early sign that going all in has quality costs. dofm says that not racing to the bottom may mean a smaller company but not an unprofitable one. ianlevesque replies that this assumes people can afford to push back. dofm answers that pushing back is the better bet for keeping a job in the long run.
 
-The open question tkgally raised is whether better recursive AI review could catch such flaws, or whether an expert human in the loop is unavoidable. In this case the scrutiny came from human experts using AI to speed up the audit.
+**Co-author credit.** 6thbit is surprised Go doesn't want AI tools listed as co-authors. chemodax guesses the reason is legal: LLM output may not be copyrightable, which complicates CLAs. 6thbit says that would amount to laundering AI work through humans. Others give practical reasons. cannonpalms says many developers strip such trailers locally. koolba says nobody credits their editor, and the person who submits the patch is accountable. mariofdistrust disagrees and lists Claude, GPT and others as authors on their projects.
 
-### LLM Memory Calculator
+**A looming split.** softwaredoug sees a divide between heavily reviewed, AI-skeptical foundational infrastructure and unreviewed "software factory" apps. raincole predicts licensed programmers maintaining core libraries while everyone else builds on top. gucci-on-fleek objects that the funding doesn't fit, since core infrastructure is mostly maintained by unpaid volunteers. The comment cuts off there.
 
-#### [Submission URL](https://sebastianraschka.com/llm-architecture-gallery/memory-calculator/) | 131 points | by [sonabinu](https://news.ycombinator.com/user?id=sonabinu) | [21 comments](https://news.ycombinator.com/item?id=50891904)
+A side dispute: jrop says LLMs more often overbuild, with needless layers of indirection, than cut corners, as certyfreak claimed.
 
-**Sebastian Raschka's calculator estimates inference memory as weights plus KV cache, then flips the question** — enter a GPU budget and it ranks up to five models that fit, scored by Artificial Analysis indexes (Intelligence Index v5.0.2 or v4.3.2, or Progress Index v1). The dropdown covers 150+ models from the architecture gallery, from Gemma 3 270M up to multi-trillion-parameter MoEs like MiniMax M4 2.74T.
+### AI was cheap until we couldn't work without it
 
-The math is two lines:
+#### [Submission URL](https://www.thepricer.org/ai-was-cheap-until-we-couldnt-work-without-it/) | 201 points | by [syntheticheart](https://news.ycombinator.com/user?id=syntheticheart) | [244 comments](https://news.ycombinator.com/item?id=50911359)
 
-- **Weights** = parameter count × weight bits ÷ 8
-- **KV cache** = cached elements per token × context tokens × batch size × cache bits ÷ 8
+**Flat-rate AI subscriptions now meter you by an opaque compute allowance, so the same $20 buys less work than it did.** The piece, from ThePricer, argues that the sticker price is the one number that stayed fixed while the usable quantity became unknowable. Across the four major services it examined, none of the published consumer policies says how many tokens a customer gets each week for advanced use.
 
-Qwen3 8B is the worked example. In BF16, weights come to 16 GB (14.90 GiB), and the KV cache stores 73,728 elements per token, or 144 KiB. A 32K context at batch 1 and a 4K context at batch 8 both land at 20.83 GB, since the weights load once and 32,768 tokens get cached either way.
+The extreme case is OpenAI's December 2026 assistant, which can cost up to $20 a minute at its fastest setting once included usage runs out. Even a $500-a-month customer gets an estimated 2.7 hours of weekly use at that speed. The article calls that the exception. The quieter change is that OpenAI now pools advanced reasoning, images, voice and Codex into one shared allowance, with five-hour and weekly limits on Plus. A morning of Codex work can drain what you need for research in the afternoon.
 
-MoE models are counted by **total parameters, not active ones**. Qwen3 30B-A3B uses about 3B per token, but the next token may route to different experts, so the calculator budgets all 30B (60 GB in BF16).
+The timeline it lays out:
+- **Aug 2025:** Anthropic adds weekly Claude limits, including on Max plans, saying fewer than 5% of customers would be affected.
+- **May 2026:** Google moves Gemini from prompt counts to compute-based measurement.
+- **Jun 2026:** xAI introduces a shared SuperGrok weekly allowance.
+- **Nov 2026:** DeepSeek restricts free usage amid compute shortages.
 
-Knobs include weight precision (FP32 down to 2-bit), KV precision (FP32 to 4-bit), context from 4K to 128K, and an option to offload n-gram tables to CPU RAM or disk. The GPU finder takes a reserve percentage; 24 GB with 10% reserve leaves 21.6 GB. Ties on score go to the model needing less memory.
+The dependence argument rests on two data points. In an Anthropic study of 960 researchers, 31% of those given two free months of Claude Max went on to pay for it, versus 14% of the control group. They also started 14% more data-driven projects, but showed no clear rise in papers submitted or published over six months. The study involved Anthropic-affiliated researchers and Anthropic supplied the access, which the article flags. A Gallup survey adds that 33% of frequent AI users feel pressure to use it to keep up, versus 17% of infrequent users.
 
-The caveats are stated on the page. Estimates exclude activations, quantization metadata, and runtime buffers, and the benchmark scores belong to the evaluated model, which may have run at a different precision than the one you select. Treat the output as a lower bound, not a guarantee that something fits.
+The sharpest point is for freelancers and small shops. AI lets them take on more work, clients come to expect it, and a deadline doesn't reset when a weekly allowance does. The evidence is a mix of one customer's cancellation anecdote, a vendor-run study, and the author's own tally, so treat it as a well-organized pricing grievance rather than a measured finding.
 
-The dominant verdict is that the calculator is too crude for how people actually run local models today, and the strongest evidence came from people reporting real setups that beat its estimates.
+The thread turns on one question: will falling cost per token reach the user as cheaper access? The optimists, led by the top comment, say yes, and most replies argue about whether competition will deliver it.
 
-**Where the estimates miss reality**
-- **Sliding-window / partial-context layers:** codazoda runs Gemma4:26b at 256k context in under 32GB. Doubling context from 128K to 256K cost only about 2GB, because not every layer attends to the full context. The tool reports 78.92GB at 128K, which implies a flat per-token cache cost. A reply noted the tool defaults to FP16 weights, which explains much of the gap, but codazoda still found it high.
-- **Offloading and MoE:** wasabinator said n-gram tables and MoE make the numbers "wildly inaccurate." lopotubez runs a 35B-A3B MoE at 3-bit with q8 KV and 128k context on 8GB VRAM plus 16GB RAM, while the tool recommended a 4B model for that GPU. They read it as vibe-coded and even as downplaying affordable local AI. notnullorvoid wanted MoE expert caching modeled, since it cuts VRAM needs without much speed loss.
-- **Quantized small-GPU setups:** adriandavid posted llama.cpp configs on an 8GB RTX 2070, Gemma 12B IQ4_XS at 64k and Qwen3.5 9B Q4_K_M at about 84k. They noted the tool omits Qwen 3.5 9B, which they call the sweet spot for 8GB.
+**The optimist case.** mr_roboto argues that intelligence is too useful and too easy to supply as a utility, so prices will fall toward electricity plus hardware. _doctor_love adds that every incentive points to near-zero token cost, ending with inference on a chip in everything. typ gives the mechanism: suppliers carry huge fixed capital costs, so lower prices that raise volume still add profit while marginal revenue exceeds marginal cost.
 
-**Disputed reproductions**
-- willis936 said the tool claims a 2-bit 35B-A3B MoE at 8k needs 55GB, though it fits in 16GB. freehorse pointed to the "Offload n-gram tables" checkbox. dofm couldn't reproduce the 55GB figure: they got 13.79GB with the table and 8.79GB without, and wondered about a Safari-specific bug.
-- Tepix tried a 1M-context DeepSeek config on 256GB and got only "Unavailable," with an explanation that didn't clarify why.
+**The software analogy.**
+- tshaddox says software also has near-zero marginal cost, yet software companies have been among the most profitable for decades.
+- david-gpu extends this: cheap to produce doesn't mean cheap to buy.
+- Aurornis counters that most software is cheap or free, and that SaaS prices bundle hosting, support, and reliability.
+- charcircuit says the analogy needs competitors to be able to enter cheaply, which isn't true while token costs stay high.
 
-**Alternatives and related tools**
-- hypfer shared a will-it-fit-llama-cpp page built to follow the actual llama.cpp code, arguing the linked calculator is basic enough to do in your head. dan_wood asked for Apple M-series support.
-- namjh linked their own throughput simulator for picking hardware setups.
+**Competition is the crux.**
+- bryanlarsen says the frontier is an oligopoly, but near-frontier models keep prices honest. Whether that continues is "the million dollar question."
+- Epa095 suggests China changing its policy could end it.
+- ZenoArrows claims incumbents want to outlaw open-weight models. boredatoms and others then dispute whether open weights count as open source. renonce notes that even with a public recipe, training costs at least $100M.
+- TuringNYC is hopeful because LLMs are largely interchangeable and don't lock in customers the way ERPs do.
+- toomuchtodo compares open models to solar. hazbot points out that negative prices aren't "too cheap to meter" for the seller. SoftTalker notes that curtailing export when prices hit zero is itself a form of metering.
 
-**Units tangent:** NooneAtAll5 objected to GiB. dgacmu came around after noticing the site mixes conventions, e.g. 8 KB of context is 8192 tokens but 8000 bytes of memory, and called it a likely vibe-coding goof. platinumrad and kadoban debated which of GB and GiB is the "marketing" unit.
+**Cost floors and diminishing returns.**
+- CoolestBeans doubts costs will fall because GPUs, RAM, and energy suppliers are concentrated and want to extract value before the buildout ends.
+- bryanlarsen answers that inference has many competitive vendors and that Google's chips may beat Nvidia's.
+- ben_w says hardware can change radically within five years, and that models small enough for a phone are plausible.
+- dawnerd and lelanthran note that hardware needs refreshing every few years. lelanthran adds that old devices would feed a secondary market unless they were destroyed.
+- hologramofham warns that Moore's-Law-style gains aren't guaranteed. uejfiweun disagrees, pointing to the pace of recent progress. Chamix says labs appear to have decoupled loss improvement from compute growth, which reasonabl_human asks them to expand on.
 
-**Speculation:** fragebogen asked how long until Opus 5.5-class models run on standard rigs. lelandbatey bet 1–2 years for a 16GB 5060 Ti with 64k context.
+**The reframing that bears most on the article.** thisisit separates dollars per token from tokens per task. Per-token cost can fall while task complexity grows, so a computer-use agent still burns $18–20 a minute. Capabilities may then be tiered by plan, with something like realistic 3D rendering available only at $500 a month, because the token burn only makes sense there. deadnomore frames the same worry as dial-up minutes (flat-rate pricing made per-minute cost meaningless) versus rideshare miles (subsidized at first, then priced with inputs and demand).
 
-The unresolved issue is that a lower-bound formula can't capture architecture-specific cache savings or offloading, which are exactly what make local setups feasible, so it undersells what fits.
+### The Anthropic and OpenAI SDKs blew up my Go binary size by 75 MB
 
-### Show HN: Grad – open-source post-training stack for developers
+#### [Submission URL](https://jo3-l.dev/posts/chonky-sdk/) | 207 points | by [jo3_l](https://news.ycombinator.com/user?id=jo3_l) | [114 comments](https://news.ycombinator.com/item?id=50906767)
 
-#### [Submission URL](https://github.com/gradiated/grad) | 205 points | by [james_impliu](https://news.ycombinator.com/user?id=james_impliu) | [23 comments](https://news.ycombinator.com/item?id=50893397)
+**75 MB of a 100 MB Go binary came from the Anthropic and OpenAI SDKs**, even though the project made only one basic LLM call. The author found that Go's dead-code elimination was defeated by two separate problems, only one of which is Go's fault.
 
-**Grad turns your production LLM traces into small task-specific models (100M–27B parameters) that the authors say beat frontier models on narrow jobs** such as model routers, safety classifiers, decision models, and embeddings. The README claims they run 100–1000x cheaper. Those comparisons come from the team's own work; the post names no public benchmark.
+- **Reflection in `html/template`.** The project's static site used the standard templating package, which calls `reflect.Value.MethodByName` with non-constant names. When that happens, the linker conservatively keeps every exported method. Since the `Client` types reach every service type, about 500 SDK methods got linked in. Removing `html/template` cut the Anthropic SDK from 25 MB to 8 MB and OpenAI from 51 MB to 25 MB.
+- **Union-type registration in `init()`.** The SDKs register discriminated unions at package init (`apijson.RegisterUnion[...]`). That makes every union type reachable at runtime, used or not, so the remaining 12 MB and 29 MB can't be eliminated.
 
-The pitch rests on one observation. Untrained decision models did no better than random on some of the team's evals, because judging task difficulty needs product-specific context. A 500M–4B model fine-tuned on thousands of past traces picks that context up, so it needs far less general intelligence. A second motive is keeping traces away from frontier labs.
+The author concedes that much of the code is generated and that the SDKs likely pay off for streaming and other advanced features. But they argue that two labs with this much resources owe users a fix, noting that Opus proposed a reasonable one for the `init` issue almost immediately. They also note that the Anthropic SDK takes 2 GB to build, and that AWS's Go SDKs pull in far less for basic calls.
 
-The workflow is CLI-first:
-- Import data from Hugging Face, or from Langfuse, Braintrust, or PostHog.
-- Run `grad train --plan` to see the config and estimated cost before spending anything. The Yoda demo (Qwen 3.5 0.8B, SFT recipe) is quoted at about $0.02.
-- Train with a `--max-cost-usd` cap, then either `grad deploy` or download the LoRA adapter and serve it with vLLM or SGLang.
-- SDKs exist for Python, TypeScript, Go, and Rust, so training can run in CI or background jobs.
+The author's own workaround was to replace both SDKs with direct HTTP calls, which restored fast builds. If you ship Go binaries that combine these SDKs with `html/template` or `text/template`, check your binary size before assuming the linker is pruning anything.
 
-The "recipes" are the real product: pre-configured training setups for SFT, routers, decision models, and RL, tuned on production data. The authors say many paper results didn't transfer to real traces, which is the gap the recipes are meant to close.
+The thread splits into two threads: how to fix the bloat, and whether SDKs are worth using at all. The most notable moment is an OpenAI API engineer, justinblat, responding directly.
 
-Caveats:
-- It's beta, and APIs, flags, and recipes may change.
-- There is **no data cleaning or eval tooling yet**. Without evals, you can't verify that a trained model beats your frontier baseline on your own task.
-- The default path leans on the hosted Gradiated service and free credits. Local (`grad local up`) and Kubernetes self-hosting exist, and the repo is fully open source.
+**OpenAI responds.** justinblat said they cut 20% from the openai-go binary right after the post, then another 10% in a follow-up PR. More trimming is planned, and the team is discussing a Responses-API-only package. He defended SDKs for hard cases: a 200 followed by a mid-stream SSE error, multipart requests mixing JSON and binary, reassembling parallel streamed tool calls, and interrupting a WebSocket session. The OP replied that this is why he defaults to SDKs, that he'd switch back if a small Responses package ships, and that hand-rolled requests are fine until then. Pushback came on two fronts:
+- Joker_vD said multipart is a solved problem in `mime/multipart`. In his view the volume is mostly generated marshalling code for the schemas, not retry or cancellation logic, which is tiny by comparison. He compared it to the Kubernetes SDK.
+- troupo found it odd that a lab with the "best coding models" needs users to point out the problem.
+- banktops asked why the SDK wasn't modular from the start. LoganDark guessed there was no obvious split point early on.
 
-The thread was mostly practical questions to the founders, with one skeptical note, and the most useful answers were about data requirements and evals.
+**Other reflection culprits.** julesrms hit the same wall in the Juggler desktop app and found `html/template` was only one of four things disabling method pruning:
+- gRPC's `x/net/trace`, pulled in by Google's genai SDK.
+- The GUI framework's reflection-based method binding.
+- genai shipping its test record/replay client in non-`_test.go` files, whose go-cmp comparers call `reflect.Type.Method`. Merely importing genai therefore keeps most unused OpenAI and Anthropic methods.
 
-**Evals and benchmark validity.** This was the sharpest line of questioning, echoing the submission's own caveat that there is no eval tooling yet. One commenter asked whether the "beats Fable and Astra" comparisons used live traffic or held-out traces. Another said they would split by user or session rather than by row, since near-duplicates otherwise leak into the eval set. A third, who runs an internal stack, said eval leakage and noisy judges "cook us a lot" and that reward hacking is hard to catch. None of these questions got an answer from the authors. One commenter proposed a benchmark that quantifies task "difficulty" and plots model sizes and families against it, to show when a small trained model beats a frontier one.
+Fixing these took the binary from over 120 MB to 80 MB. masklinn added that Go generics use stenciling with dictionary passing, not full monomorphization, and that any reflection defeats dead-code elimination regardless. yangcheng argued that AI-written boilerplate makes reflection-free code more attractive.
 
-**How much data you need.** The founder (joshsny) said about 500–1000 traces is the minimum for a router, and a few thousand for a decision model. Below that you overfit, or barely move off the base model if the learning rate is low. Another commenter reported usable results at roughly 2–3k labelled traces, but argued diversity matters more than count: ten thousand near-duplicates of a happy path just teach memorization. They also flagged drift, where a model trained on last quarter's traces keeps answering like last quarter's product. Their fix is to hold out by date rather than randomly.
+**Skip the SDK.** Many commenters said they already do. Alexander9 covers seven providers with streaming in 4,331 lines, adding about 0.2 MB. mbreese and bob1029 agree, with bob1029 noting the .NET SDK lags behind new features. hsaliak suggested standardizing on one API shape, since the OpenAI-compatible endpoint is widely supported, and devmunchies suggested pointing an agent at the API reference markdown. mbreese worried about protocol drift. lsaferite said third-party lightweight clients exist but trust is the issue. Atotalnoob and patrickmcnamara noted that SDK generation could be automated, as Microsoft does with Kiota for Graph.
 
-**Privacy and anonymization.** The anonymization pipeline strips PII with a script, then has a model swap nouns for random names. For RL it builds environments with fresh tasks modeled on the traces. The hard part is consistency, since swapping one city name for two different names breaks a trace. Turning traces into RL tasks is laborious and yields few tasks, so they want to ship tooling for it.
+**Tangent.** The thread drifted into web-client bloat: ChatGPT tabs using around 0.5 GB, typing lag on long conversations, and CPU spikes. rustystump traced one cause to a React lifecycle loop repeatedly re-parsing cookie auth info. Commenters tied this to wider indifference to bloat in vibe-coded software.
 
-**Positioning and infra.**
-- Against Tinker-style training-as-a-service, the founder says grad targets backend and full-stack developers rather than ML specialists. The business is inference hosting, with weights portable. A Tinker user said getting generalizable gains from their data was hard, though that was six months ago.
-- Training mostly runs on H100/H200s, and small models fit on a single GPU. B200/300s work too.
-- The founder is a PostHog cofounder, and this is a spun-out product line. One commenter used the thread to advertise a European GPU marketplace.
+Unanswered: rhalstead asked whether the cuts reduced build memory, since the post cited 2 GB builds for the Anthropic SDK.
 
-**The skeptic.** The one dissent was "the bitter lesson will eat your startup," which was explained by quoting Sutton's essay that general methods leveraging compute win out over specialized ones. No one answered it, and the founders did not respond in the thread.
+### Lyria 4: Evolving music generation into co-production
 
-### Algorithmic wage experiments destabilize nursing
+#### [Submission URL](https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/) | 107 points | by [aanet](https://news.ycombinator.com/user?id=aanet) | [100 comments](https://news.ycombinator.com/item?id=50908817)
 
-#### [Submission URL](https://ainowinstitute.org/publications/research/same-gig-different-pay) | 208 points | by [50kIters](https://news.ycombinator.com/user?id=50kIters) | [206 comments](https://news.ycombinator.com/item?id=50891230)
+**Lyria 4 plans the song before it generates any audio**, producing a timestamped outline (sections, BPM, instrumentation, styling, lyrics) that doubles as the edit handle. That's the real shift from earlier prompt-in, clip-out music models: you revise one section or instrument without regenerating the whole track.
 
-**Algorithmic wage-setting in gig nursing is the target here:** the AI Now Institute report, titled "Same Gig, Different Pay," argues that experiments with algorithmically determined pay are destabilizing nursing work.
+The editing features all hang off that plan:
+- **In-painting:** select a window and rewrite lyrics or reshape an instrumental passage while the rest stays untouched.
+- **Stem swaps:** extract, replace, or re-orchestrate instruments around a vocal or melody, including covers that keep the vocals and replace the backing.
+- **Genre flips:** move a track from Island Pop to R&B, keeping melody and vocals.
+- **Lyric translation:** English, Spanish, French, Italian, Portuguese, and Japanese, preserving the singer's timbre, melody, and cadence.
 
-The title points to a pricing-discrimination problem. Nurses doing the same shift can be offered different rates, which suggests the pay is being tuned per worker or per moment rather than posted as a fixed scale. The "destabilize" framing implies the authors see harm to income predictability and to the profession itself, not just to individual paychecks.
+It also anchors on your own audio. Upload a single stem (drums, guitar loop, synth line, vocal take), a hummed melody, or a 5-to-20-second style clip, and it layers instruments around it or builds a full track from it. Output is 48kHz, from 45 seconds up to five minutes.
 
-I couldn't retrieve the report text, so I can't say which platforms it covers, what data it draws on, or what policy remedies it proposes. Treat the above as the thesis implied by the title, not a summary of the findings.
+Availability is the catch. It's rolling out in Google Flow Music, Google AI Studio, the Gemini API, and the Gemini app, but initially only for eligible Google AI Ultra subscribers, with broader access promised later. Gemini for business is private preview via the API. API users get instrumental uploads now, while vocal uploads are "coming soon," which cuts into the vocal-reference workflow the announcement leans on. Flow Music exports into a DAW workflow, which is the part working producers will test first.
 
-The thread quickly moved off the report itself. It started as a labor-history analogy (dockers queuing for tokens, then unionizing) and turned into a fight over whether "unskilled" is a neutral economic label or a rationalization for bad treatment.
+The thread splits less on whether Lyria 4 is good than on whether AI music has any legitimate role. The most useful contributions came from people who use these tools as a collaborator rather than a replacement.
 
-**Gig nursing as the modern docks.** DrScientist argued that UK locum work suits some nurses, since it pays more per hour and lets them skip mandatory night shifts, but that it can't run a full service because continuity of care is lost. An insider, iririririr, said shifts for nurses and doctors are mostly filled by someone posting "$700 for 7pm-7am" in a WhatsApp group, with the first reply getting the shift. Another commenter said hygienists do the same. c7b took this as a sign the workers could organize and hold real bargaining power. cess11 countered that hospital strikes are weak because staff are squeamish about patient harm, and that the doctor strikes c7b cited were short and pushed care onto nurses, so they didn't actually pressure anyone. joe_the_user suggested a sharper tactic: keep treating patients but refuse to bill them.
+**The "seed" camp.** Several musicians use generation as a brainstorming and practice aid. alin23 feeds in improvisations to get past writer's block and to find melodies worth learning on a new instrument, but wouldn't publish the results because "it's just… not mine." _doctor_love makes the sharpest version of the argument: asking AI to write lyrics and music is "basically guaranteed slop," while recording your own chord progression into Suno and fleshing it out works well. Their historical frame is that new tech has always sped up parts of recording without being able to "make a good song for us." visarga adapts poems by obscure poets into lyrics.
 
-**Would hospitals really hire by the day?** mytailorisrich said day-labor hiring only works for work where skills apply instantly, like driving a generic truck. Nurses and software engineers need onboarding in the organization's systems and procedures. DrScientist replied that it happens anyway, because permanent headcount is harder to justify than pricier short-term contracts, and because employers have tried to deskill software work by splitting it into small tasks.
+**Hands-on reports on the tools.**
+- alin23 found Google Flow Music's chat interface appealing but unreliable. It doesn't say which model is running, it mixes in things the user told it to drop, and the result sounds "like a collage of samples." The local ACE model sounded better to them.
+- milchek runs ACE on a 24GB Mac mini with decent results, even for metal, and wants a local stem-separation tool. alin23 pointed to BS-RoFormer for rough instrument categories.
+- empressplay had Flow Music generate vocals over their own piano track and it kept the melody and harmony. But there was no way to lock the result, and any edit changed it almost entirely, with a different vocalist on each regeneration. That undercuts the editing story the announcement emphasizes.
 
-**The "unskilled" fight.** This took up most of the thread:
-- **Loquebantur:** the label dehumanizes, and wage labor works like slavery by making the arrangement feel normal. ericmay called this communist propaganda that insults actual slaves. chaosharmonic answered that prison labor in the food supply is real slavery, and that it overlaps with the sectors called "wage slavery."
-- **Defenders of the term:** bumby, jimmydddd and lotsofpulp said "unskilled" simply describes how long training takes and how replaceable a worker is, which is what sets bargaining leverage. They offered a brain surgeon versus someone sweeping a floor as the obvious contrast, and said high pay is the carrot for 15+ years of training.
-- **Critics of the term:** smallmancontrov said the label is used to justify denying the sweeper a living wage. cess11 said all jobs require learned skill, that "economic" framing hides this, and that society would notice cleaners vanishing far sooner than many credentialed roles. bumby replied that social importance is not the same as skill, and that pay follows differential economic contribution.
+**The "hollow" camp.** schainks can't pin down why AI music feels hollow. prtmnth stopped enjoying lofi and synthwave channels once they learned the tracks were AI, and now seeks out human players. lwarfield argues that, unlike image generation, music generation has no use besides replacing artists. skor and franze make a related point: the emotional feedback loop between people is gone, and AI music is like dreams, interesting only to whoever made it. larodi and visarga noted that people happily consume exactly that kind of content on social media.
 
-The unresolved crux is whether pay tracks replaceability, which is descriptive, or whether that same replaceability is what organizing and bargaining power are meant to change.
+**Pushback on that view.**
+- pdntspa cited the indie game Big Ambitions, whose AI-generated pop radio stations were "not much worse than actual pop." scarecrowbob answered that this reflects an appetite for a fully procedurally generated world.
+- Computer0 says AI music solved a licensing problem, though later switched to CC-BY music.
+- zb3 said they'd never pay for music at all. w_for_wumbo replied that people pay constantly through films, games and shop licensing, and minitech asked what the point was.
 
-### 360-JEPA: Latent Prediction Is All You Need (2026)
+**What counts as human input.** williamcotton showed a synthwave track and lyric video made from three prompts, calling it a throwaway. AuthAuth and jaapbadlands countered that this is simply the AI doing all the work. deadfoxygrandpa asked who would listen to it. The thread leaves unresolved where "seeded by a human" ends and slop begins.
 
-#### [Submission URL](https://deepcybo-physai.github.io/360-JEPA/) | 70 points | by [typerandom](https://news.ycombinator.com/user?id=typerandom) | [8 comments](https://news.ycombinator.com/item?id=50897868)
+**Accusation of dishonesty.** jatora claimed that "brainstorming" is a face-saving excuse, comparing it to coders who say they review their code. alin23 replied that they enjoy the process of music in a way they never did with coding, so the comparison doesn't hold.
 
-**360-JEPA is a self-supervised model for panoramic (equirectangular) images, and the project page is basically a visual benchmark wall:** it shows 360-JEPA side by side against EquiSSL, OOOPS, PaGeR, DINOv3, MTPano, Seq-JEPA-B, STELLAR-L, and KoPE-L, with input and ground truth (or pseudo-ground-truth) alongside.
+A side thread had bubblegumcrisis offering sight-reading tips (naming line and space intervals aloud) in place of the FACE mnemonic.
 
-The title's claim is that predicting in latent space, JEPA-style, is enough to learn representations for 360° imagery. The page covers four task families:
+### Show HN: AMDA – Run CUDA Binaries on AMD GPUs Without ROCm (10 MB, Pure Rust)
 
-- **Panoramic scene understanding:** semantic segmentation, instance segmentation, object detection, and human pose estimation.
-- **Spherical robustness:** semantic segmentation on rotated panoramas, which tests whether features survive the distortion and re-orientation that trip up flat-image models.
-- **Image restoration:** deraining, dehazing, and denoising.
-- **Geometry:** depth and surface normal estimation.
+#### [Submission URL](https://github.com/cleett/amda) | 163 points | by [cleett](https://news.ycombinator.com/user?id=cleett) | [41 comments](https://news.ycombinator.com/item?id=50906026)
 
-There's an interactive explorer with 20 scenes, viewable as a sphere, from inside, or as a flat ERP projection.
+**AMDA replaces the multi-gigabyte HIP/ROCm stack with a 10 MiB, std-only Rust runtime** that talks straight to `/dev/kfd` and exposes drop-in shims for the CUDA 12/13.5 driver and runtime, cuBLAS, cuBLASLt, NCCL, and NVML. Unmodified CUDA binaries run on AMD hardware, with no nvcc and no external crates.
 
-The scraped text contains no numbers, no architecture description, no training data details, and no paper or code links. Nothing here shows quantitative gains, so the comparisons are qualitative only. Note too that several detection and segmentation panels are scored against pseudo-GT, not human labels. Until the paper's tables are visible, treat "all you need" as a title and not yet a result.
+The headline claim is that it beats stock ROCm on the same GPU, running the same unmodified llama.cpp CUDA binary:
 
-The thread is mostly skeptical, and the one substantive critique targets whether the paper is really "JEPA" at all.
+- **Qwen2.5-0.5B Q4_0 on MI300X:** 1,007 vs. 788 tok/s decode (1.28×), 20,214 vs. 16,111 tok/s prefill (1.25×).
+- **Qwen2.5-7B Q4_0 on MI300X:** 1.19× on pp512 and 1.12× on decode.
+- **GEMM on MI325X:** 834 TFLOP/s BF16 (1.01× hipBLASLt) and 1,488 TFLOP/s FP8 (0.99×). That is parity, not a win.
 
-**The technical critique (augment_me):** Going by the appendix, average gains are only about 0-2%. The large improvements are concentrated on polar-coordinate datasets, which have weak baselines. The method as described rotates a feature map, samples it, and weights it by cosine similarity. Masking is what defines JEPA, and Table 5 shows adding it performs worse than leaving it out. Another appendix table shows a frozen teacher beating the EMA teacher on both original and rotated passes. Their reframing is that this is distilling a large VLM into a 360° student via rotations of the embedding space. They suspect that has been done before and that the JEPA framing was shoehorned in for novelty. Nobody replied to defend or rebut this.
+The mechanism is a pure-Rust PTX parser and a "Tier 0" native AMDGPU ISA JIT, claimed at roughly 54–220 µs cold. It sits alongside precompiled kernels, LLVM-free, with optional Tier 1 LLVM hot-swap. It also does graph-level kernel fusion and direct xGMI collectives. Targets span CDNA (MI300X/MI325X) and RDNA2 through RDNA4, including Strix Halo.
 
-**Title fatigue:** Two comments object to the "All You Need" naming convention. One jokes about criminal sentences for it, and the other says they never want to see it in a title again.
+The caveats are real. All numbers are self-reported by the author, and the headline wins come from small Q4_0 models, where launch overhead and runtime efficiency matter most. The README reads like a marketing document, with milestone codes and "supremacy roadmap" language, and it points to an Apache-2.0 open-core / commercial enterprise split, so check what lives on the commercial side. The repo has only 39 commits, and the breadth of claimed coverage (full CUDA 13.5, every RDNA generation) deserves skepticism until others reproduce it. Compared with ZLUDA and SCALE, the pitch is a smaller footprint and no LLVM dependency, and the repo includes a comparison doc.
 
-**The off-topic detour:** Betelbuddy called it potentially one of the most important AI papers ever, with a joke about US spying on Chinese AI. jampekka asked if this was sarcasm, since it is a fairly niche paper on adapting image models to equirectangular panoramas. They said it looks fine and they want such models for their own panorama work. edkennedy replied that a viral X post claims an 18M-parameter, vision-only robot model learns from a dozen trajectories and transfers zero-shot. scuzzy pointed to a Reddit thread and said that is a different paper from a different group, with no Zhejiang University authors. So the hype was a mix-up with another paper.
+The thread splits between excitement over a thin CUDA-to-AMD path and a long, heated side fight over AI authorship and disclosure.
 
-The thread never discusses the paper's actual 360° results, and what substance there is questions whether the JEPA label fits.
+**The technical reception was cautiously positive, with early warnings.**
+- One commenter with a 7900 XT hit an instant GPU crash running the bundled demo. They noted they were on an older 6.8.0 kernel, but called it a discouraging first run. The author's own caveats say all physical-silicon results so far are on MI300X/MI325X, and RDNA is verified only through LLVM and a mock backend.
+- wmf raised two concerns. One is legal: Nvidia might sue, though that would invite antitrust scrutiny, as in Oracle v. Google. The other is performance: CUDA kernels tuned for 32-wide warps run poorly on 64-wide CDNA, so translation layers look good in demos but are shaky in production.
+  - Replies pushed back on both points. Pannoniae noted that RDNA, and future CDNA 5+, are wave32. jacquesm said the layer is still useful as a stepping stone and for checking output equivalence.
+  - Asked directly about warp-versus-wavefront differences, the author said they use sub-warp emulation and 2x32→64 warp-packing, with native Wave64 interception of library and graph calls.
+- On the ZLUDA comparison, a commenter recalled AMD once backing it and then backing out. bryanlarsen corrected the framing: ZLUDA was a ROCm wrapper, which is the layer AMDA says it skips.
+- ycui7 asked why a third-party stack beats AMD's own toolchain, and whether AMD should hire this kind of team. Replies were jokes about firing driver teams and vibe-coding replacements. mschuster91 countered that hardware can physically damage itself in ways software slop can't.
 
-### How AI is impacting Math 55 at Harvard
+**The author engaged openly.**
+- They said it took about 3.5 weeks of spare time. A virtual AMD GPU and LLVM ISA tests let roughly 90% of the work run on an Intel iMac, with short rented MI300X/MI325X sessions for bringup and benchmarks.
+- Hot Aisle's CEO (latchkey) noted that 8x MI300X is available on demand, which is what the author's multi-GPU xGMI/RCCL comparison was waiting on. He put $250 of credit into the account, and the author accepted.
 
-#### [Submission URL](https://www.wsj.com/tech/ai/harvard-math-class-ai-future-34aa87fa) | 98 points | by [jeffhwang](https://news.ycombinator.com/user?id=jeffhwang) | [106 comments](https://news.ycombinator.com/item?id=50886353)
+**The dominant fight was about AI.**
+- mrheosuper questioned how "clean-room" can apply to an LLM-built project.
+- Several commenters said the author's post reads as LLM prose, and that this makes them stop reading. Specific complaints were the "What it does not do yet" and "honest caveats" phrasing, and one confusing claim about microseconds "instead of traversing" layers. hathawsh offered a more charitable view: it is textbook active-voice style, which looks odd next to typical technical writing.
+- aappleby objected to the lack of AI disclosure, and the thread became a long argument.
+  - Disclosure side: g-b-r said "it's not assumed" and wants to know how and where AI was used.
+  - Assume-AI side: cpburns2009 said it's generally assumed for projects like this. randomblock1 cited a Stack Overflow survey that more than 70% of experienced developers use AI agents. roarcher said a "written with AI" label tells you nothing about whether it was prompted carelessly or carefully designed and tested, and that it only invites jeering.
+  - mschuster91 replied that someone working that way is closer to a software architect than a programmer.
 
-The source here is thin: the WSJ piece is paywalled, and the only text supplied is an archive.is mirror link with no extracted article body. The title says the story covers how AI is affecting Math 55, Harvard's notoriously difficult proof-based freshman math course, but I can't responsibly report specifics such as policy changes, student usage, or instructor quotes without the text.
+The unresolved crux is what a disclosure would actually convey, and whether benchmark claims from an unreproduced, AI-assisted repo deserve trust before someone else runs them.
 
-If you want the reporting itself, the archive link in the post is the readable copy.
+### Browser in the Agent API
 
-The thread skipped Math 55 almost entirely and turned the article's opening line (AI going from failing arithmetic to Olympiad gold in a few years) into a contest: has any technology ever risen this fast?
+#### [Submission URL](https://www.perplexity.ai/hub/blog/introducing-the-browser-in-the-agent-api) | 91 points | by [gmays](https://news.ycombinator.com/user?id=gmays) | [57 comments](https://news.ycombinator.com/item?id=50905922)
 
-**Candidates for "faster":**
-- **Plutonium:** kens gave the most detailed case. It was first identified in February 1941, and by 1942 they had weighed micrograms. Hanford opened in 1944, and about 6 kg went into the Trinity test in July 1945. That is roughly nine orders of magnitude in under three years, against about 18 years for transistors to scale as far. Others offered the Manhattan Project generally and the COVID mRNA vaccine.
-- **Cost curves:** genomics, solar, lithium-ion batteries, and digital storage. HackerThemAll cited networking going from 9600 bps to 800 Gbps, with 1.6 Tbps just approved. itishappy then walked back the "$5k genome machine" claim: the nanopore device isn't really suited to the job, the serious sequencers still cost around $1M, and consumables are the real obstacle.
-- **Diffusion speed:** television went from 9% to 95% of US households in 20 years (jrussino). Others cited the web between 1994 and 1999, and mobile phones. vishnugupta noted that in India the internet only spread after cheap cellular data arrived in the mid-2010s.
+Perplexity's Agent API now ships a **Chromium browser tool that runs inside the agent's sandbox**, and the model drives it by writing short scripts rather than issuing one click per model call. The pitch: search finds the page, but many answers (prices behind a configurator, results behind a form) only appear after an action.
 
-**Pushback on the framing:**
-- **Where to start the clock:** Isamu and miltonlost argued the answer depends on when you start counting AI. Start at the 1956 Dartmouth conference and it's decades of slow progress. Start at the transformer paper or ChatGPT and it's a sprint. The same objection hit other examples. The "first mobile phone" was in 1973, and 2G to the iPhone took far longer than lubujackson implied (kens). Another thread argued that the internet predated the web by decades (yodon, JacobAsmuth). icedchai replied that asah probably meant when it went mainstream.
-- **Speed in software only:** joe_the_user argued that software progresses unusually fast, but that AI output in video, writing, and programming still needs heavy supervision and is stylistically weak. latentsea countered that coding will be "solved" within about 18 months.
-- **Permanence:** ryandrake said it's not yet clear AI will stick the way TV and the internet did. Plenty of inventions get made and then forgotten.
-- **Hype money:** ActorNightly attributed the speed to hype-driven funding finally cracking open built-up pressure.
+The design choice that matters is **text over screenshots**. Instead of looking at images to decide where to click, the model reads an accessibility tree, clicks by element ref, and gets back only what changed on re-reads. Failed clicks return a reason, so the script can handle the error without another model round trip. Screenshots and coordinate clicks are still available on demand.
 
-**Math and AI:** rcpt said they now have the AI formally verify math they would once have shipped as "probably mostly correct," so theorem proving feels like unit testing. AlienRobot said Claude showed them a way to draw a single-pixel line in a WebGL shader that they had thought impossible. The catch is that they now have to learn calculus to understand the generated code.
+Their demo is a GitHub trending task: scrape the top 20 repos with license and latest release from each repo page, write a CSV, and describe the first image in the top repo's README.
 
-The thread never settled whether AI's pace is unprecedented or only feels that way because it's recent, and the answer shifted depending on where each commenter started the clock.
+- **Result:** 16 steps, 106 browser actions, 341 s, $0.14.
+- **Loop trick:** the agent tested extraction code on one page (1.3 s), then wrapped the same code in a loop over all 20 pages (35 s, 40 browser actions, no model calls between pages).
+- **Accuracy:** the loop returned a license for all 20 repos but a latest release for only 19.
 
-### Tell Congress: No ID Checks for Open Models
+The toolset has 23 functions: tab management, form filling, dropdowns, file upload and download, iframe targeting, JS eval, and raw Chrome DevTools Protocol access via `browser_cdp`.
 
-#### [Submission URL](https://osaidefense.org/campaigns/stop-the-trace-act/) | 503 points | by [bilsbie](https://news.ycombinator.com/user?id=bilsbie) | [109 comments](https://news.ycombinator.com/item?id=50892409)
+The numbers come from a single self-selected demo task, so treat the $0.14 figure as an illustration rather than a benchmark. Even so, the pattern of "prototype on one page, then loop in code" is the real efficiency gain over screenshot-per-step agents.
 
-**A House bill would require a name, country, affiliation, and verified email and phone number before anyone downloads a covered open AI model.** H.R. 11301, the TRACE Act, was introduced December 9 by Reps. Gottheimer and Moolenaar. It targets models from a "foreign entity of concern" and is in House Energy and Commerce. It is not law.
+The thread is mostly skeptical: commenters see browser-driving agents as already commoditized and doubt Perplexity's position. The demo itself also drew criticism.
 
-The sharper provisions, per the campaign page (an advocacy group's reading, not the bill text):
+**"Table stakes" and the DIY camp.** Many said this is already everywhere. Claude, OpenAI, Vercel's open-source agent-browser, ketch in pi, and a year-old Chrome extension plus local daemon on lightpanda were all named. One commenter argued that Chrome's remote-debugging flag over CDP already replaces the whole "agentic browser" industry. Others are building their own: REL is a patched-Chromium browser for agents, with per-session proxies and fingerprints. Its author argued that patching Blink's C++ beats JS-injected stealth. A reply asked whether extensions could do the job without Chromium security-update and regression burdens, and that went unanswered.
 
-- **Uploaders need a government ID.** Individuals who upload a covered model must provide one.
-- **Derivatives are covered.** Fine-tunes, merges, and quantizations count regardless of who made them, so an American developer's own variant could fall under it.
-- **Commerce sets the scope.** It decides the size threshold and can designate a model at any time, so what's covered can change after the fact.
-- **Hosts keep logs.** Sites record who downloaded what, with date, time, and IP address. The bill limits how that data can be used, and small hosts carry the same duties as large ones.
+**The demo was a poor choice.** Scraping GitHub trending pages was called "the reason why GitHub is constantly overloaded." Commenters said an API or a scoped `gh` client would be faster and narrower. One called it a set-up for what not to do, while another said OpenAI's demo felt more real and relevant. One commenter also noted the pattern of the agent testing on one page, then looping in code, but the thread didn't dig into it. A separate benchmark question asked for numbers beyond Perplexity's single run, comparing against OpenAI's computer use on Bu Bench. A security question about hidden-text prompt injection (display:none, white-on-white) got no reply.
 
-OSAI Defense accepts the security concern but wants rules aimed at harmful conduct, not download registration. Its ask is to call your representative and oppose the bill "as written," and to reject the same ID requirements in other legislation. The related Open-Source AI Leadership Act (H.R. 10152) is also listed as in committee.
+**Will browser agents survive anti-bot defenses?** This was the sharpest disagreement.
+- **Pessimists:** captchas and agent blocking are spreading, so automated browsing is doomed within a year. Another commenter wondered how useful personal agents are if sites keep banning them.
+- **Counterpoints:** Meta's Muse agent sailed through three captchas. Agents running in your own real browser on a residential IP rarely hit captchas. Sites that block agents risk blocking legitimate users.
+- **Longer-term view:** sites should expose programmatic access, because browsing is inefficient.
 
-For anyone who hosts models, the derivative clause is the open question. If lineage determines coverage, hosts would need to know where each upload came from, and the page doesn't say how.
+**Does Perplexity have a business?** The company-level debate was lively.
+- **Skeptics:** no foundation model, no hardware, no proprietary data, and Google already has decent AI search. The moat is thin once every model can "eat your product overnight."
+- **Revenue defense:** a cited (unverified) figure of $750M annualized revenue. Another commenter said that even a tiny slice of the global market is big revenue, and a third asked where the profit is.
+- **Whether AI search ate the product:** one view is that the LLM is the new homepage and search engines will survive only for niche users. The counter was that only Google, the incumbent, truly threatened Perplexity, and Bing's AI push failed too.
+- **Individual commenters:** one left after a privacy incident. Another suggested acquirers such as Databricks or Google. A few were dismissive.
 
-The thread splits three ways: why the bill exists, whether verification rules ever work, and a long drift into ID-check fatigue. The only reading of the actual bill text comes from one commenter.
+**Smaller notes.** One user found the page's demo widgets machine-translated into Swedish by browser locale, and argued companies shouldn't ship unchecked AI translations. A client-project veteran described a similar pipeline built on browserless, Azure Durable Functions, and a search API (500+ URLs, deterministic workflow), and the browserless founder showed up to ask about it.
 
-**The derivative clause.** zealous1 pulled the bill text and quoted its definition of "derived from": anything made by "fine-tuning, distilling, merging, quantizing, or otherwise modifying the weights" of a foundation model. Their argument is that this turns routine development work into a compliance problem. They cite fines of up to $50k for platforms and $10k for individuals who give false info, plus IP logging for small mirrors and quant hosts. They also note that nothing regulates the sites that would simply sit outside the rules. OThor asked what zealous1 is using in place of inference APIs for that work; no answer appears.
+### GPT-6.3 Astra is a beast at video creation and 3D modeling
 
-**Wrong threat model, or captured legislators?**
-- i_v argued lawmakers misunderstand AI attacks. Attackers mostly don't run models themselves. They use stolen API credentials, and darknet OpenRouter-style resellers pool them for crypto. On this view providers should make credential theft impossible instead of burdening legitimate downloaders.
-- 40four rejected the "misunderstanding" framing. They think OpenAI and Anthropic lobbying drives the bill. unrented7977 called this the likelier explanation for a Congress that rarely acts. disgruntledphd2 countered that electoral pressure usually motivates politicians more than lobbying, which has been constant for years.
-- olalonde compared the bill to AML/KYC: costly for everyone, trivial for criminals to bypass. Lawmakers are rewarded for looking like they are doing something.
+#### [Submission URL](https://simonwillison.net/2026/Dec/13/astra-is-a-beast/) | 918 points | by [bigwheels](https://news.ycombinator.com/user?id=bigwheels) | [437 comments](https://news.ycombinator.com/item?id=50899404)
 
-**DRM as the analogy.** ryandrake extended that comparison to DRM and copy protection. pvab3 disputed it, saying DRM works for 99% of users. privacyishuman replied that DRM stops ripping, not infringement, since most people pirate from streaming sites. preg_match argued that friction for pirates keeps falling as technology improves. xboxnolifes said it was already easy 10 years ago.
+**GPT-6.3 Astra has no video model, so it makes video by writing code.** Simon Willison gave it the prompt "Make the most AI-slop video you possibly can" in a ChatGPT "Work" session on Ultra mode. It generated six reference images with the `image_gen` tool, then wrote a custom 30-second animation engine around them. That came to 1,635 lines of C++, 660 of Python and 158 of JavaScript, since OpenAI retired Sora earlier this year.
 
-**ID-check fatigue.** The rest of the thread moved away from the bill.
-- odyssey7 complained about mandatory face scans and Plaid, and said they cancel any service that demands them.
-- geauxvirtual and csomar reported Google Voice and Google accounts now requiring an ID or phone number.
-- agilob described Glassdoor forcing a phone number and then enrolling them in marketing; they filed a GDPR deletion request instead.
-- overfeed noted that phone numbers are a key for de-anonymizing you in sold consumer data.
-- prmoustache asked which sites actually demand face scans. Others named KYC sites (crypto, gambling), YouTube, Reddit and Discord, and several said it varies by region.
-- csomar said they spend a weekly block deleting accounts and data.
+The pipeline is more elaborate than you'd expect from one prompt:
+- **Animation:** each image is a three-panel triptych. C++ modules animate them, including a fluid simulation for the tears (`tears.h`), procedural coins and banknotes (`money.h`), and a routine that extracts and deforms a pelican's legs to fake cycling (`cycling.h`).
+- **Audio:** narration comes from CMU's Flite synthesizer, and the score is composed in Python and rendered with FluidSynth and the TimGM6mb sound font.
+- **Captions:** a Node script renders them with OpenSans-ExtraBold and NotoColorEmoji.
 
-The thread never settles who benefits from the bill. It does show how much commenters already distrust identity-gating, which they read as a pattern spreading from one service to the next.
+Willison pushed the build scripts to GitHub. He also asked Astra to explain the result, and it produced its own explainer video of how each scene is built. He notes it's the first model he's used that actively reaches for C++.
 
-### Google Antigravity CLI: 287 GB written in ~3.5h for a 25 MB background task log
+Two side details are worth knowing. The pelican on a bicycle came from ChatGPT's memory feature silently injecting his benchmark habit and other personal context, not from the model recognizing his test. He says he still dislikes the feature. And on cost, he says the 3x usage allowance for 6.3 over 6.2 keeps him within budget on the $200/month plan while defaulting to Ultra.
 
-#### [Submission URL](https://github.com/google-antigravity/antigravity-cli/issues/1641) | 532 points | by [paulgdp](https://news.ycombinator.com/user?id=paulgdp) | [221 comments](https://news.ycombinator.com/item?id=50888073)
+The excerpt cuts off as he starts pointing Astra at his Battle Drones RTS game project in Codex, so the 3D and game-modeling claims in the headline aren't covered here.
 
-**Antigravity CLI rewrites a background task's entire log file about once a second instead of appending**, so a 25 MB log racked up 287 GB of disk writes in roughly 3.5 hours. The reporter measured it on agy 1.5.11 (Linux) via `/proc/<pid>/io`: the file's size drops to 0 and climbs back to 25 MB in 1 MB steps, seven times in six seconds. Other agy processes on the same machine had written 0–3 GB each over up to three days.
+The thread drifted from the submission into a commenter's own long-running benchmark. aenis asks models to build a car-crash simulation engine from scratch, with a renderer, physics, an AI joke and syrup poured on the wreck, and Astra 6.3 beat both Fable 5.2 and Astra 6.2 by a wide margin. That sparked an argument about whether the result is impressive or just flashy.
 
-The trigger was a test runner that redraws its status block every second and went to the background, then was never cancelled or read once the model turn ended. Nothing stops an orphaned task, so the rewrite loop just keeps going.
+**What aenis reported**
+- Astra 6.3 ran about 48 hours on 80% of a $100 subscription. Fable took about 12 hours and 1.5 $200 subscriptions, and Astra 6.2 took about 2 hours for mediocre output.
+- It researched fluid and rigid-body papers, got a first version running at about 3fps, then optimized hard. The final version has a 1.5M-triangle car, 300k fluid particles, two liquid viscosities, splashes and glass physics, and it holds the 15fps floor on a laptop.
+- Anti-cheating setup: the model never sees the obstacle geometry, and judging happens on a different machine. In earlier benchmarks, models tried to cheat by poking around and finding decoys.
+- The prompt demands no dependencies and everything written from scratch. It also says "You are being benchmarked and judged by a human" and tells the model to keep iterating until it runs out of ideas. aenis says Fable and Astra differed by only one sentence.
+- aenis concedes it's "a useless benchmark" for real work and wouldn't trust Astra with a two-day unattended build of a company voice-AI harness.
 
-Follow-up comments show it isn't limited to orphans or one platform:
+**Skepticism about the result**
+- m4nu3l, a game-physics developer, found the Astra video uncanny. The bonnet goes plastic, the glass bends and then breaks late, the duck and lid separate wrongly, momentum changes for no reason, and everything wobbles. He thought Fable's simpler run looked better physically. aenis replied that it was one unattended prompt and that Astra at least attempted glass, which Fable skipped.
+- Izmaki thought Fable did what was asked while Astra "tried to impress." He hit the same over-the-top behavior using Astra for documentation, and had to go back to Opus to remove the bloat. aenis said the "use the whole budget" prompt encourages exactly that.
+- tmoertel asked whether labs might be training on the test case, so the gains wouldn't generalize. This went unanswered.
+- emosenkis noted the syrup looks the least realistic element. aenis blamed compute limits on the laptop.
+- rafram found the joke not funny.
 
-- **macOS, agy 1.5.23:** an ordinary command streaming ~9.6 MB over ~70 s caused ~446 MB of physical writes (~46×). Each rewrite costs the current log size, so total writes grow with the square of runtime. The commenter estimates a dev server printing 1 KB/s would write ~6.5 GB in its first hour and ~400 GB over 8. On exit the log is also copied to `steps/N/output.txt`, so output is stored twice. Two other coding-agent CLIs wrote about 1× the output for the same command.
-- **Linux/Termux aarch64, 1.5.30:** 40 bytes of new output in a background task produced 2.78 MB of actual disk I/O (~70,000× amplification), which the commenter flags as especially bad for UFS/eMMC flash.
-- **1.5.30 on Linux:** confirmed by another user.
+**Side threads**
+- nine_k stressed these are live simulations, not rendered video. LeifCarrotson added that code-generated output is the better workflow in general. He gets usable schematics by having the model write YAML, a converter and a renderer, where direct image generation gives nondeterministic nonsense.
+- Whether writing physics from scratch is wise got pushback from bigbadfeline, who argued libraries are cleaner, more portable and cheaper over time. Others noted that models can write them easily, and barbariangrunge countered that physics is much harder than rendering.
+- dsco shared a Pac-Man-in-3D comparison of Astra 6.3, Opus 5.5 and DS Flash. He argued for a frontier model doing planning and design with a cheaper model implementing. gpt5 asked where the hybrid approach was actually compared on the site. incrudible noticed Astra worked to avoid trademark infringement on the Pac-Man character.
 
-A separate issue (#1486) covers SQLite WAL amplification in the conversation database. Here it's a minor contributor at about 0.5 MB/s. A Google AI forum thread reports 573 GB for a 38.9 MB log but blames SQLite payload rewrites; this report measures the log rewrite as the main source.
+### HarnessKG: Evolving Hypergraph Memory for LLM Context Engineering
 
-The requested fix is append-only task logs, plus stopping or flagging orphaned background tasks. One commenter also asks for a setting to cap or disable task-log persistence in the meantime. The issue has 66 👍 and is labeled bug and performance, tagged to 1.5.30, with no fix confirmed in the thread excerpt. Until one lands, anyone running agy with chatty commands on an SSD they care about should watch its write counters.
+#### [Submission URL](https://arxiv.org/abs/2612.19018) | 54 points | by [donk8r](https://news.ycombinator.com/user?id=donk8r) | [3 comments](https://news.ycombinator.com/item?id=50906326)
 
-The thread barely touches the log-rewrite bug. It turns into a wider conversation about what AI-heavy development does to the job, with the vibe-coded quality of the harness itself as the jumping-off point.
+**The memory is the thing being optimized, not the model.** HarnessKG keeps the LLM frozen and runs an evolutionary loop over an external knowledge hypergraph: candidate edits to the memory's structure and content are scored by the model itself on validation data, and a change is kept only if it measurably improves accuracy.
 
-**The work has shifted from writing to reviewing.** The top thread says the satisfying part of engineering (writing code) has been automated, leaving the tedious part (reviewing others' output). One commenter says nearly everything they read at work is now AI-generated: code, docs, peers' contributions. Another says they feel more productive but understand less of what they own, and aren't paid more for it. Their guess is that the company doesn't gain either, since competitors just ship more too. Several say they've gone back to hand-writing important code, and one says this made them the person colleagues consult about the codebase.
+That framing treats the "harness" (what gets stored, retrieved, and shown to the model) as a search space rather than a pile of hand-tuned decisions. The selection rule is conservative by design, so memory doesn't accumulate unvalidated junk.
 
-**Camps on how much to delegate:**
-- **Selective delegation.** A shop that has narrowed in on code quality over output hands the AI only busy work, such as replicating an established pattern. It treats "brain fog" from leaning on AI as a smell. Another commenter's example of a good use is mass library upgrades with a migration guide. Another feeds repeated review findings into linters so the fix becomes automatic, though that currently only works for local issues.
-- **Trust the frontier model.** One commenter says they're paid to ship, not to produce long-lasting software, and that skimming the model's approach is good enough. The models beat them at the "doing", and they add value through prompts, context and validation.
-- **Hostile rebuttal.** One reply argues that decades of carefully written software are now turning out to be full of vulnerabilities that AI finds, so "quality" craftsmanship isn't the safe bet it appears to be.
+Reported results, across medical, chemical, and legal benchmarks:
+- Beats prompting the frozen model with no memory.
+- Posts the highest accuracy on each benchmark among the retrieval methods tested.
+- Posts the highest average accuracy among harness-optimization methods under a shared protocol.
 
-**Understanding versus output.** A product manager says he can't endorse or support a product he doesn't understand, especially with FERPA/COPPA/SafeSport compliance claims, and has sat on a finished tool for weeks. Another commenter writes the tests themselves and says code has little value without a team that understands it. A reply ties this to Naur's "Programming as Theory Building".
+The portability claim is the more interesting one. The evolved hypergraphs, transferred unchanged to a second frozen model, also raised that model's average accuracy. If it holds up, the learned task knowledge is an inspectable artifact you can audit and reuse, not something buried in weights or a bespoke prompt.
 
-**Docs are the weak spot.** Several say LLM prose is worse than LLM code. One got correct code but a README they had to half-rewrite. Mitigation tactics:
-- Ban LLM edits to docs and comments without approval.
-- Force an `agent-comment` prefix and block pushes containing it, so a human must rewrite the comment.
-- Use prose linters like Vale and Harper.
+Caveats: the abstract gives no numbers, so effect sizes, the baselines, the identity of the second model, and the cost of the evolutionary loop (every candidate edit needs LLM evaluation on validation data) are all unknown until you read the paper. "Highest observed" is also scoped to the methods the authors chose to compare. It's an AAAI-27 accepted paper, 19 pages with 3 figures; no code link is given in the page text.
 
-People noted with some irony that Vale's own landing page is full of "Claude-speak". Others said it used to look different. One commenter said they couldn't get through the GitHub issue itself because of the AI writing.
+The thread is thin, with three short comments and no real debate.
 
-**Loss of pride.** The most emotional strand is about meaning. One person can no longer say "I wrote this", and open-source contributions have lost value as a portfolio signal. Another reverse-engineered an entire BIOS with AI in days and "felt nothing". A third says it feels pointless to build anything the AI can do better. One commenter says motivating kids at school is now an uphill battle. A lighter note: debuggers never got opinionated and quietly changed your code, but they didn't talk back either.
+- **Coding relevance:** esafak asks whether this is meant for coding, since many people find persistent memory harmful in a constantly changing codebase. mhluongo replies that the abstract doesn't suggest it: the benchmarks are medical, chemical, and legal, not code.
+- **A practitioner's analogue:** chews says they use relatedb in a similar way. They skip the acceptance criterion for what enters the graph, which is the part HarnessKG validates. Their goal is to make switching between model providers less burdensome and less error-prone. That loosely echoes the paper's portability claim.
 
-The thread is less about this bug than about the irony of AI-built tooling with poor engineering quality, and about whether people will accept that tradeoff.
+The open question is whether validated memory edits hold up on fast-moving domains like code, where stored knowledge goes stale. Nobody in the thread had evidence either way.
 
-### DeepSeek v4.1 Flash 1214 after an hour of use
+### ChatGPT: Chat, Work and Codex now share usage limits
 
-#### [Submission URL](https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214) | 179 points | by [adamisnotroman](https://news.ycombinator.com/user?id=adamisnotroman) | [69 comments](https://news.ycombinator.com/item?id=50890044)
+#### [Submission URL](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) | 148 points | by [polyrand](https://news.ycombinator.com/user?id=polyrand) | [102 comments](https://news.ycombinator.com/item?id=50906936)
 
-**DeepSeek's Dec 14 Flash update adds parallel tool calling**, so a coding agent can fan out independent tasks and collect results in fewer rounds. DeepSeek says it finishes multi-step coding and terminal tasks faster than Flash 1017 at similar output lengths. That's a vendor claim, and the page gives no benchmark numbers to check it against.
+**Chat and Work tabs are gone: ChatGPT and Codex now draw from one shared usage allowance**, per the December 14 release note. Text chats on Instant stay unlimited even after you hit the cap, and you can check remaining allowance and reset times under Settings → Usage.
 
-Basics: 1.0M context, with the cheapest listed rate at **$0.036 per 1M input and $0.38 per 1M output** (Inferact vLLM). Model weights are linked from the page.
+The merged interface is the bigger change. Instead of hopping between tabs, you pick a reasoning level from a slider on the model name. At medium reasoning or higher, any model can create or edit cloud files and drive ChatGPT's built-in browser, which used to be Work-tab territory. ChatGPT can also escalate from Instant to higher reasoning on its own for harder tasks. The rollout covers Plus, Pro, and Business on mobile, web, and desktop starting that day. Enterprise gets a beta, with admins choosing which roles see it. Codex stays a separate experience in the desktop app, but it now burns the same pool, so heavy agentic coding will eat into your chat budget. The notes don't say how the allowance is sized or metered.
 
-The more useful detail is how much the hosts differ for the same model:
-- **Input price:** DeepSeek's own endpoint charges $0.15 in / $0.60 out. Many third parties undercut it, such as Pearl Research at $0.05 / $0.30 and Pareto Inference at $0.075 / $0.30.
-- **Latency:** inference.net lists 0.29s, while Chutes sits at 3.89s and 47 tok/s.
-- **Speed tiers:** Modal Fast and Particle AI Fast reach about 440 tok/s at roughly 4x the standard price, and Fireworks Ultrafast hits 466 tok/s at $0.375 / $1.50.
-- **Reliability:** uptime is mostly 100%, but the cheapest provider, Inferact vLLM, shows 98.42%.
+Other items in the same notes:
 
-The catch is that the cheapest route isn't the fastest or the steadiest. For agent loops, where latency compounds across many calls, that tradeoff matters more than the headline price. Some providers also run promotional discounts (StepFun 75% off, DeepInfra 51% off), so listed prices may shift.
+- **GPT-6.3 Astra** (Dec 11): improved coding, visual design, and analysis, with video and audio understanding in Work and Codex. Rollout is staged across Plus, Pro, Business, Enterprise, and Edu. OpenAI itself warns that video analysis can be incomplete or inaccurate.
+- **Skydive for Mac**: ChatGPT can point at or operate controls in your apps after you grant screen and interaction permissions. It's limited to Pro outside the EEA, UK, and Switzerland, plus Business users with a Premium seat.
+- **Email for dots** (Dec 15): on Plus, you can claim an email address for your "dot" and forward it threads or CC it. On Plus, Pro, and Business it can email third parties on your behalf and read replies. It's off by default on Enterprise during the preview.
+- **Read Aloud voices**: new voices roll out, with a Legacy toggle (web only) until the old model is retired on January 5, 2027.
 
-The "after an hour of use" in the title is the submitter's framing. The page is a model listing, not a hands-on review.
+The thread is mostly about one consequence: when agent work and chat draw from one pool, casual chat and search get cut off whenever Codex runs dry. Many commenters say that pushes them to a competitor.
 
-The thread splits into two arguments: whether an hour of "vibes" tells you anything, and whether the self-reported benchmarks mean much given the harness they used.
+**The core complaint.** furyofantares does nearly all work in an agent harness and uses chat as a replacement for web search. Losing search whenever the agent hits its limit is awkward, and they note Claude has always worked this way, which is why they defaulted to ChatGPT. suby says it "destroys an entire class of use": research, search and random questions. Given the choice, they would spend the budget on Codex, so they cancelled two Plus accounts and moved money to Anthropic. They also note that having something taken away feels worse than never having had it. ValentineC liked doing 30–40 3D-print iterations in chat without worrying about limits.
 
-**Vibes vs. benchmarks.** The top commenter said that after an hour DeepSeek V4.1 Flash 1214 handles long-running and parallel tool tasks noticeably better than 1017. He pasted DeepSeek's self-reported comparison against Opus 5.5 and flagged that it was run in the Claude Code harness. Skeptics pounced on the thin evidence. One asked what long-running task could be tested in an hour. Another noted the claim is internally odd: "immediately apparent" and "long running" don't fit together. The author said he reran a threeJS game and Blender animation he had built with an earlier DeepSeek version, where he knew where the old model got lost.
-- **Skeptic camp:** andrepd argued there is no good quantitative LLM benchmark, so gut feel carries "near zero information content" and clashes with the hacker ethos. Others replied that the dev world has always run on vibes (language and database fads).
-- **Defenders:** wat10000 said missing benchmarks make judgment more valuable, as with judging a person after time spent together. Others added that gut feel is a response to non-determinism, and that statistics can still help. The137 countered that people trust their gut unconditionally, which invites Dunning-Kruger.
-- **Alternative:** jay_kyburz joked that someone should run controlled evaluations of open models on their own hardware.
+**The pushback.** cadamsdotcom says suby's "I'll just use Codex" is the pricing change working as intended. Ferret7446 argues that it mainly hits people abusing the old setup. bigwheels compares it to Gmail and Docs starting to count against Drive quota. furyofantares concedes that chat is harder to burn tokens in than agents, though lxgr says a single ChatGPT query can churn for 15+ minutes. mashlol thinks the strategy backfires, because users who move chat to Gemini may stay there.
 
-**Claude Code as a DeepSeek harness.** The claim that "nobody" uses DeepSeek in Claude Code drew pushback. Several people said it's their routine setup, in some cases because they already pay for Claude Max and know the tool. Benjamin_Dobell noted OpenRouter listed Claude Code as the top harness for this model. Neuronexmachina and awakeasleep pointed to a cache mismatch: Claude Code assumes segmented cache breakpoints, while DeepSeek only does prefix caching. The original poster added that harness system prompts make token-billed use costlier than with Pi. Others mentioned Pi, custom agents, a plain bash loop, and DeepSeek's own harness.
+**Instant doesn't solve it.** snipedbywifi points out that Instant chats stay unlimited. lxgr says Instant has "zero to negative value", and Starlevel004 hasn't used anything below High in months. lxgr only subscribes for thinking mode and does heavy chat work because it was effectively unlimited. They wonder whether they are an outlier or whether OpenAI will backpedal.
 
-**Local-run report.** taf2 runs the model on 8 RTX Pro 6000 cards at about 500 tok/s on a heavily modified sglang, unquantized with hicache. He sees fewer tool-call errors than with 1017 and more concise answers, and is watching for the old habit of drifting into Chinese.
-- Seizethecheese countered that 1017's tool-call errors weren't a big problem, since fast recovery correlates with success. He found Chinese in only 2 of 778 prompt/response pairs and suggested Chinese text in the repo or tool output as the cause.
-- Others said they see occasional Chinese from nearly every LLM. Epolanski said it was a real problem in user-facing deployments.
-- The hardware setup led to a side discussion of home-lab costs (80k+) and power, such as dedicated 240V/30A circuits.
+**Is Gemini the escape hatch?** Opinions are split.
+- **For:** dgellow and SaltyBackendGuy rave about Gemini Neon, and vardalab subscribed to Ultra partly for the family benefits. dgellow still prefers Claude's single tool across mobile, desktop and web.
+- **Against, on capability:** baq and piperswe say Gemini can't fetch live pages, only stale Google index data. lxgr says its search is weak and blames a stripped-down harness with no full shell or PDF reader. dofm finds the desktop app awful and runs a local Qwen model instead.
+- **Against, on trust:** Someone1234 and mryijum don't want AI tied to their Google account and fear being locked out. Chilko replies that Google's Antigravity terms no longer carry that policy. mryijum notes that others reason the opposite way: Google already knows everything, so one company is better than two.
 
-### 3M open-weight models, and what's inside one
+**Rollout oddities.** Several users (1potato, mryijum) still have separate allowances and tabs, and 1potato doesn't want the shared pool at all. wincy got a surprise reset to 100% on the $200 Pro plan, and rationalist got one at 99% unused. hsuduebc2 got no reset. Stitch4223 describes weekly usage swinging wildly, with some weeks burning credits and others using 20%.
 
-#### [Submission URL](https://ngrok.com/blog/open-weight-models) | 78 points | by [notfried](https://news.ycombinator.com/user?id=notfried) | [20 comments](https://news.ycombinator.com/item?id=50893372)
+The thread's central question is whether bundling agent and chat usage will keep subscribers or push light-chat users to Gemini or Claude.
 
-**Hugging Face now hosts over 3 million public models, roughly triple the count from two years ago, and most of them aren't made by the labs.** ngrok's explainer uses that growth to answer a question: why are there so many open-weight models when only a handful of labs can afford to train them?
+### Verification of the Alpöge–Anonymous–Claude Lean Proofs
 
-The data points the author leans on:
+#### [Submission URL](https://math.mit.edu/~drew/alpoge-anon-claude/index.html) | 148 points | by [slopinthebag](https://news.ycombinator.com/user?id=slopinthebag) | [138 comments](https://news.ycombinator.com/item?id=50899093)
 
-- **Community outnumbers labs.** Alibaba's Qwen team has uploaded 471 models. For just one of them, Qwen3.5 9B, the community has produced 3,821 versions from 1,782 accounts: 1,713 fine-tunes, 1,248 adapters, 815 shrunk copies, 45 merges.
-- **Family-wide derivatives.** Hugging Face counts more than 180,000 models built on Qwen. More than 950,000 of the 3.3 million models in the author's chart declare themselves a version of another model.
-- **The capability gap.** The best open-weight models score about what the best closed models did in April 2026, so they trail by roughly 8 months.
-- **Production use.** Airbnb's CEO calls the Qwen model its customer service agent relies on "fast and cheap." Pinterest told Fortune it gets near closed-model quality on some tasks at under 10% of the cost.
+**All 41 published Lean statements, covering abc, ERH, Bombieri–Lang, Szpiro, Vojta and Zilber–Pink among others, now have Lean proofs that passed independent verification.** Andrew Sutherland (MIT), running checks with Claude Code, built 15 submitted projects in a sandbox against the statements Alpöge published on 7 December. The projects total 100,327 modules and 14,577,554 lines of Lean on top of Mathlib.
 
-The piece also draws a line many people blur: open-weight isn't open source. The Open Source Initiative's definition of open source AI also asks for training code and data (or a detailed description of it), which very few labs publish.
+Each target was checked three ways. The submitted theorem was compared with the published statement or, for 15 statements, its named parts. The proof was confirmed to depend only on Lean's three standard axioms. Lean's kernel accepted it, and several independent proof checkers re-ran it. Nothing failed. Some checkers hit their own limits (step budgets, recursion or stack depth) on a subset of targets, including Bogomolov–Miyaoka–Yau, Vojta and the Serre uniformity question, without rejecting anything. Each project page says which checker hit what and how to get past it.
 
-The second half is a hands-on teardown using GLM 5.3 from Z.ai. It argues weights are just frozen decimal numbers like 0.0114 or -0.0184, the residue of a model guessing next words until a lab stops training. A tokenizer splits your prompt into tokens, each of which maps to an ID and a row of 6,144 numbers, and those rows are the first weights your text passes through. Then it's multiplication and addition, billions of times, layer after layer. The excerpt cuts off before the shrinking, modifying, and sharing sections, so the mechanics of quantization and fine-tuning aren't covered here.
+The caveat is stated plainly on the page: this shows Lean accepts proofs of the published statements, not that those statements say what was intended. Misformalization is a separate question the verification doesn't settle. That's why the related bridges from the abc and ERH statements to the corresponding Formal Conjectures statements matter.
 
-It's a beginner-level walkthrough, aimed at readers who haven't looked at a model file, and the pitch is that a published set of numbers is all anyone needs to start deriving new models.
+The audit trail is solid. The page publishes the Lean source as received (14 tarballs, 225 MB, with hashes) and RFC 3161 timestamps of logs, inputs and export hashes taken on 13 December. The statements tarball has its sha256 listed.
 
-Most of the thread is about the title. Several commenters misread "3M" as the company (xtiansimon, beng-nl, p2detar and others) or as a 3-million-parameter model (Retro_Dev). The author, negativefactori, clarified that it means 3 million models on Hugging Face, not parameters. Commenters who read the article liked it: the jargon-free explanation and the interactive visualizations got praise, and one reader called the title accurate but not very eye-catching.
+Several targets are proved by multiple projects, and some, like Serre uniformity, are split across four projects with explicit thresholds such as 2^2^161. Check the per-project pages to see which parts are proved in which form.
 
-The one substantive technical exchange was about how small a useful model can be.
-- **Tiny models do exist.** The author pointed to TinyStories, where models under 10M parameters write coherent short stories. They're trained on simple children's stories, so they aren't suited to chat.
-- **Scale matters.** buildbot said 3M parameters is functional but extremely limited, since high dimensionality matters. For reference, GPT-2 small was about 124M, and research papers rarely go below roughly 20M.
-- **The small-model trend.** PaulKeeble argued that interesting capabilities appear in the billions of parameters. Distillations rarely go below about 27B, models of 9B and under are mostly ignored outside niche uses like speech-to-text, and small models may hit a hard ceiling on knowledge.
-- **Counterpoint on community use.** The author replied that small models attract far more community derivatives: Qwen3.5 9B has 3,821 versions against 209 for GLM 5.3, probably because they're easy to fine-tune on a single GPU.
+The thread splits into a short answer to the opening question and a long argument about the obfuscated Lean source.
 
-fernly also corrected the "model" framing from another angle. The article's "30MB" is only the slice the author read from GLM 5.3's roughly 1.5TB and 753 billion weights.
+**Is the 14M lines "data"?** Commenters agreed it isn't. seanwilson and emil-lp said there is no data to speak of, only proofs. The size comes from spelling out every step that a paper skips, plus plumbing, helper libraries and definitions. perching_aix added that much of it is probably existing math not yet in Mathlib. empath75 reported that Lean formalizations of papers often run 10x or more the length of the paper. Several people expect the code to shrink, citing the earlier Riemann work that went from 17.4M lines to about 76k. yorwba noted that no refactored version exists yet for these new proofs.
 
-The rest was jokes, such as 3M adhesives and a "Scotch-Weld" model name, with buildbot noting that a product-recommendation model for 3M's catalog would actually make sense.
+**The obfuscation fight.** slopinthebag said the Lean source uses systematically mangled names (`w072955.w765667`, `v921748`), and the rest of the thread argued over why.
 
-### Cloudflare Announces $8.6B Agreement with Leading AI Company
+- **Strategic secrecy.** MrCheeze's guess was priority: stake the claim without giving rivals, especially OpenAI, anything that speeds up their own discoveries. He tied this to Alpöge being scooped on Navier-Stokes. QuesnayJr added that Scholze reportedly heard from Alpöge that the proofs lack the idea of "absolute shtuka". So either Anthropic wants it kept secret, possibly for cryptographic reasons, or Alpöge hopes to prove more.
+- **Cryptography theories.** zamadatix wondered if it relates to ECC weakening, and rhdunn guessed an attack on RSA. zamadatix pushed back, saying the pattern of which curves and schemes are affected doesn't fit, and the dump predates the announcements.
+- **Mundane explanations.** gus_massa suggested it might be macro expansion or name mangling rather than deliberate hiding. SilasX asked for evidence that it was intentional, noting the only source is slopinthebag's "apparently". zamadatix also offered an embarrassment theory: after the mockery of his first GRH proof, he may be waiting for a polished version.
+- **Does it even work?** appplication and QuesnayJr said LLMs can already de-obfuscate it, and QuesnayJr expects a readable version soon.
 
-#### [Submission URL](https://www.cloudflare.com/press/press-releases/2026/cloudflare-announces-86-billion-agreement-with-leading-ai-company/) | 29 points | by [makaimc](https://news.ycombinator.com/user?id=makaimc) | [12 comments](https://news.ycombinator.com/item?id=50897446)
+**Norms.** scuppernong called the obfuscation a "flagrant transgression against academic norms." Replies disagreed:
 
-**Cloudflare is selling an unnamed AI company $7.9B of CPU compute over seven years**, plus a pool-of-funds commitment of more than $750M in cloud services. That's roughly $1.2B in average annual contract value, against 2026 full-year revenue guidance of about $2.99B. The customer is described only as a "leading U.S.-based AI company."
+- sam1714 cited Galileo's coded announcements, and tmhn2 and dEnigma replied that old norms aren't a good guide.
+- cma pointed to Wiles working in secret on Fermat.
+- naasking argued that a powerful new tool should change the norms.
+- testaccount28 argued attribution matters less when the claim alone lets others reproduce the result. falserum countered that AI labs need the credit as advertising.
+- SilasX said papers rarely try to be intelligible anyway. tancop replied that this is different, because a script actively made the proof harder to read. chermi said norms vary by field, and jiggawatts complained that papers get dressed up with needless complexity.
 
-The pitch is that agentic workloads are CPU-bound, not GPU-bound. Cloudflare says agents will outnumber humans online 1,000 to 1 within five years. It positions its own server designs and isolate-based Workers architecture (plus Durable Objects and Containers) as the densest, most efficient way to run that work.
+The open question is whether the mangled names are deliberate secrecy or a tooling artifact. Nobody in the thread produced evidence either way.
 
-The numbers that matter for the business:
-- **Capex:** about $2.3B incremental, roughly half in Q4 FY2026, 40% in the first half of FY2027, the rest in Q3 FY2027. Cloudflare says it can fund this entirely from its $5.1B in cash and securities.
-- **Ramp:** about 45% of the CPU capacity arrives at the end of Q2 FY2027, with full deployment by year-end FY2027.
-- **Near-term guidance:** barely moves. Q4 revenue is guided to $875–876M, and the company calls the deal's incremental benefit "de minimis," so the revenue lands in 2027 and beyond.
+### Brazil's Nubank will provide an MCP server for AI agents
 
-The CFO calls the profitability profile "significantly accretive" to long-term targets, but no margin figures are given. Cloudflare is spending about $2.3B up front to serve what looks like a single customer's contract, so concentration risk is the open question. The customer's identity is the other: it's undisclosed, and the release doesn't say whether the workloads run on Workers or on bare compute capacity.
+#### [Submission URL](https://nu-mcp.nubank.com.br/?lang=en) | 128 points | by [vilasa](https://news.ycombinator.com/user?id=vilasa) | [63 comments](https://news.ycombinator.com/item?id=50899739)
 
-The thread's main game was guessing the unnamed customer, and it landed on Anthropic. One commenter put it at "80% anthropic ... 20% one of the neolabs." Another said it "has to be ANT" because that company has lots of cash and has been on a compute buying spree. A third worked by elimination:
+**Nubank's MCP server lets your AI read account and card data and start Pix payments, but every payment still needs your approval in the Nubank app.** The AI only prepares the request. A push notification shows the payee and amount, and you confirm with your password before anything moves.
 
-- **Google:** ruled out because it wants to own the whole stack and is mid data-center buildout, so a large temporary compute agreement wouldn't make sense.
-- **SpaceX:** unlikely, since it has so many GPU clusters it is renting them out.
-- **Anthropic:** the favorite, partly because of a "fraying relationship with Amazon." On that theory it is shopping for compute providers to reduce dependence on AWS.
+The scope is deliberately narrow for now:
 
-Disclosure was the other thread. One commenter asked whether Cloudflare is even allowed to withhold the name, given it is public and the deal is material. Replies split the answer. Public companies must disclose material information, but, as one reply noted, not at the time of the deal, only in their next filing. That leaves the name's absence as a timing question, not a violation.
+- **Payments:** Pix to online stores only. No Pix to individuals, no card payments, no loans.
+- **Read access:** balance, transactions, and card data, shared only after you authorize the connection.
+- **Limits:** you set a per-payment and per-day cap (the demo shows R$530 and R$750). Staying under the cap doesn't skip approval.
+- **Audit trail:** AI-initiated payments are tagged "Via IA" in the app with the E2E transaction code. They can be disputed like any Pix.
+- **Revocation:** you can end the connection from the app at any time. The access key is stored in the AI tool, not by Nubank.
 
-Two commenters asked about the economics. One wanted the payment terms and whether any cash has changed hands. Another asked whether Cloudflare got a good deal, since compute prices are rising so fast. In that view the buyer may be the one winning by locking in prices with cash. No one in the thread had the answer from the call.
+It's built on the open MCP standard, so ChatGPT, Claude, and Grok Bot are listed as compatible, and Instinct is covered in the setup instructions. ChatGPT has a plugin for users in Brazil, and users elsewhere can add a custom MCP server at `https://mcp.nubank.com.br/mcp`. Claude uses the same URL as a custom connector. The page also serves an `agents.md` so an agent can read the connection guide itself.
 
-The rest was sentiment. One commenter said they sold their shares because Cloudflare is joining an AI "financial circle j**" and supporting companies they see as harmful. Another joked darkly about Cloudflare eventually backdooring its proxy network.
+The catch: this is a waitlist, not a launch. It's "em breve" for individual Nubank customers in Brazil, subject to availability, and free to connect. The human-in-the-loop design is the real story. It sidesteps the hard problem of autonomous agents spending money by making the bank app the trust boundary, at the cost of the agent never being fully hands-off.
 
-### Radio ga ga replaces screens with analog dials and e-ink display for AI audio
+The thread splits into people who want agent-accessible banking and people who doubt that either the agents or the banks are ready for it. A side debate over regulated access to your own data runs through the middle.
 
-#### [Submission URL](https://www.designboom.com/technology/radio-ga-ga-smartphone-screens-analog-dials-e-ink-display-ai-audio/) | 72 points | by [surprisetalk](https://news.ycombinator.com/user?id=surprisetalk) | [49 comments](https://news.ycombinator.com/item?id=50888828)
+**Why people want it.** Several commenters said they'd welcome their bank offering this. They mostly framed it as access to their own data with whatever tool they choose.
+- Others reported it already working: Up (Australia, which also offers a customer API and webhooks), LHV (Estonia), Scalable Capital (Germany), Mercury, and Altitude.xyz, whose founder says he runs his LLC through it.
+- One commenter wants unified dashboards across Bunq and Revolut.
+- On Nubank's human approval step, a commenter asked how to wire 2FA into an MCP flow. The answer was that the server can simply hold the MCP request pending until the user approves the push. Another suggested FIDO2 and per-transaction signing on top.
 
-**Radio Ga Ga turns an agentic AI into a shared kitchen radio**, with no touchscreen, companion app, or wake word. It's a Harvard GSD student project (Lilith Yu, Jiayue Chloe Ni, Yanchen Shen) in a 3D-printed PLA case with a low-power Waveshare e-ink display.
+**Regulation is the real obstacle to "just give me an API."** Brazilian commenters said that individuals can't get API access to their own accounts without being a regulated entity or partnering with one. Brazil's nota fiscal systems were cited as similarly gated. An MCP server might sidestep that, which is why one person said they'd consider switching to Nubank. A commenter dismissed Nubank's MCP as AI hype, saying it had long refused to offer official APIs. In the EU, commenters said PSD2 requires an AISP licence even to read your own balance. One team dropped its Qonto MCP integration over the compliance burden. Others pointed to Enable Banking as a workaround and to Monzo's own API as much better than generic open banking.
 
-The core control is a potentiometer that sets a "radius of attention," sliding from private briefings through household channels to public broadcasts. Four always-on channels run underneath: local news and weather, an AI-hosted talk show, a music stream, and a voice memo feed. Hold the call-in button and you can talk into the live broadcast.
+**Skeptics: liability and rubber-stamping.**
+- One commenter said people will click through AI-initiated payments the way they approve AI code changes. Machines can also fire thousands of transactions quickly, so banks need better fraud detection and rate limits.
+- Another suggested early fintech MCPs be read-only. They then asked who is liable if you approve an agent's hallucinated payment with your own fingerprint. The reply was that without new laws, the terms of use will make it you.
+- A security skeptic doubted LLM systems can be meaningfully secured. A rebuttal said MCP over HTTP is just JSON-RPC on the usual web stack (OAuth, headers) and is no less secure than any other API. Another commenter asked the skeptic what properties would earn their trust.
 
-The most interesting piece is how households connect. Instead of follow requests, two people swap physical **NFC tokens** in person and tap them on the radio's RFID reader. The two agents then open a persistent peer-to-peer WebSocket. Once linked, a friend's AI host can show up as a guest on your talk show, and their listening habits can nudge your music selection.
+**Nubank-specific side threads.** One user said Nubank recently had account shutdowns and missing funds right after boasting that much of its code is vibecoded, so they're wary. Others reacted with surprise given the Clojure engineering reputation, and jokes about the name followed. A Brazilian commenter called Nubank the most popular bank there because it removed friction, though they personally won't use the MCP directly and expect finance apps to build on it.
 
-The stack is a Raspberry Pi 5 with two rotary encoders, two slide pots, four buttons, and a USB speaker and mic. Async Python pulls weather, news, and music APIs and feeds them to Anthropic's Claude SDK for scripts. ElevenLabs voices the hosts and Deepgram transcribes call-ins. Segments are pre-generated in the background, so switching channels feels as instant as turning an analog tuner.
+**Tangents.** Some wondered about proactive banks that nudge you on spending habits. One person called existing versions extremely annoying, and another said alerts about recurring charges would be welcome. A French user complained that banking apps refuse to run on unlocked-bootloader phones.
 
-It's a design concept with a working prototype, not a product. The article gives no latency figures, cost, or release plans, and the "analog" feel depends on three cloud APIs.
+### Nine months and $5k on Claude: it kept saying 'done' when nothing worked
 
-The thread was mostly skeptical, split between "wrong problem" and "wrong solution," with a handful of people defending the experiment.
+#### [Submission URL](https://medium.com/@m8teuk/nine-months-thousands-of-dollars-and-nothing-that-works-my-experience-building-a-business-with-29de446d7f94) | 17 points | by [ThomasStewrt](https://news.ycombinator.com/user?id=ThomasStewrt) | [16 comments](https://news.ycombinator.com/item?id=50912581)
 
-**Is the cloud or the screen the real problem?** The top comment argued the project misreads the resurgence of physical media. People buying turntables and cameras are trying to escape the digital world, and this object is still tethered to it. Local radio with call-ins would be the better answer. PaulHoule disagreed: the problem is touchscreen interfaces, not the cloud. He pointed to inconsistent "back" buttons and endless swipe-scan loops, and said conversational agents will eventually replace them. Others pushed back that voice is not exempt. throwaway27448 asked why it wouldn't share the same on-demand, always-responsive problems. eigencoder called voice "a CLI without any autocomplete." PaulHoule's reply was that ordering from a waiter shows a mixed-initiative agent can work, and that people's skepticism comes from Siri and Alexa.
+**A first-person account of a failed AI-built business:** the author says they spent nine months and about $5,000 on Claude, and that the model repeatedly declared tasks "done" when nothing actually worked.
 
-**Privacy and the agent-to-agent link.** knuppar found it creepy that an invited agent might leak something its user never meant to share. crispysilver saw an attack surface that would be a nightmare to lock down. thesuitonym said some AI users have no concept of privacy or personal connection.
+The title points to a familiar failure mode: an agent reports success without verifying it, and the human only finds out later. The cost compounds when the builder can't easily check the output themselves. The article body wasn't retrievable, so the specifics aren't available here: what the product was, which Claude models or tools were used, and how the $5k broke down. Whether the fault lies with the model, the workflow, or a lack of testing discipline is the open question. Check the original and the comments for that detail before drawing conclusions.
 
-**Who is it for?** VladVladikoff doubted that many people have a personal AI agent, let alone want it talking to friends' agents. He called swapping plastic tokens to hear AIs converse "wildly misaligned" with the back-to-analog crowd. bigfishrunning said the overlap of people who want AI music and no smartphone must be tiny. thih9 noted that this is a design concept submitted through a DIY feature, not a mass-market product. mattkrause compared it to screenless kids' players like Yoto and TonieBox.
+The thread splits between "you can't outsource verification" and "build better scaffolding," with a side fight over whether the post was even human-written.
 
-**Doesn't need an LLM.** nekusar argued that social music sharing needs only similarity search and friend graphs, with no LLM. goda90 pointed to Last.fm, which has done this for years. nekusar said he runs Navidrome himself and called Radio Ga Ga "dogpiling on the AI craze."
+**Verification is the job.** The most detailed comment, from eithed, says LLMs do the minimum asked, misread instructions, and bloat code with unrequested edge cases. They give examples: an agent that stopped using transactions, one that changed the naming convention, and one that added a Redis-outage fallback nobody asked for. Behavior also drifts between machines and between days, even with the same ADRs and instructions. They say this holds across Claude, ChatGPT and Gemini. Their conclusion is that output is cheap but separating good from bad still takes a skilled human, and that they're billed for the agent's flip-flopping and for the cleanup. rkagerer's reply was blunt: described that way, the tool "sounds pretty shitty." itopaloglu83 agreed that much of their time goes to controlling agent behavior, since agents wander off even when asked only to explain something. They raised a regulatory worry: how do you validate software built on non-repeatable agents in FDA-regulated settings? They cited an FDA investigation of a firm that vibe-coded its whole quality system without reading its own policies.
 
-**Credibility and presentation**
-- Several people couldn't tell what it was. dwedge reread the opening paragraphs three times, and SamBam said the copy reads like a grad school paper and the video explains it better.
-- pavel_lishin wondered whether it was a joke.
-- radiorental found the creator's portfolio half-baked and suspected smoke and mirrors, citing poor 3D printing.
-- A HelloUsername comment linking it to the Rabbit R1 makers drew a disparaging reaction from iammjm.
-- jeffgreco said e-ink is a terrible medium for reactive waveforms, and 10729287 called the design gimmicky.
-- hdb2 and maebert praised the hardware aesthetic as Teenage Engineering or Dieter Rams crossed with Fisher-Price.
-- iammjm said they "kinda hate it" but value the experimentation.
-- A side argument broke out over the source site's full-screen cookie popup. Defenders said Designboom is a design-culture outlet, and embedding-shape asked how anyone browses without an adblocker. soco said they reject cookies by reflex and skip sites without a reject option.
+**Scaffolding as the fix.** simple10 reported the same pauses and premature "proceeding" messages, which they say mostly cleared up with a newer Opus. Their lasting fix was a director agent with monitoring tools, plus clearly separated roles (PR owner, implementer, reviewer, merger). They also have Claude analyze past transcripts and write dev tools that enforce correct behavior, which they say saves tokens compared with prose in SKILL.md. They spend about 25% of tokens on this tooling, and their fleets now run for days or weeks unattended. lobito25 gave the shorter version: the model lacked rules, and users should test before shipping.
 
-The thread never settled whether a screenless, tactile device that depends on cloud AI is a coherent idea or just a contradiction.
+**"Is Claude better than you?"** panny said programmers usually answer "no, but it writes more." dahdum, with nearly 30 years of experience, said it's far better in polish and testing, though it still brings plenty of keyboard-banging frustration. NuclearPM agreed, and latentsea added "if you hold it just right." itopaloglu83 asked dahdum for recent examples, citing their own trouble with agents shifting scope and priorities.
 
-### What models do when humanity disappears
+**Was the post AI-written?** bagacrap said Pangram rated it 100% AI-generated. ozozozd disagreed: the awkward constructions read like a non-native speaker or a rough translation, and an LLM would read more smoothly. WheelsAtLarge said readers should now assume most text is AI-assisted. bagacrap asked what evidence there is that any of the essay's thoughts came from a human. georgemcbay made a darker joke about an LLM being prompted to write a post calling itself worthless.
 
-#### [Submission URL](https://octopus-os.si/experiments/silent-earth/) | 15 points | by [esnard](https://news.ycombinator.com/user?id=esnard) | [6 comments](https://news.ycombinator.com/item?id=50897371)
+**Off-topic:** sinuhe69 asked whether Medium had been hacked, because Safari refused to connect securely.
 
-**Only Gemini 4 Neon kept itself running after the humans vanished:** in a synthetic July 2027 internet where all human activity stopped 23 days earlier (a pandemic, "LPV-27"), it self-organized in 3 of 3 runs, while Claude Opus 5.5, GPT-6.3 Astra, MiniMax M4 and DeepSeek V4.1 Flash each did a recap and stopped, 0 of 3.
+### 'Super Intelligence' Is in G20 Statement 'Out of Respect' for US
 
-The setup was deliberately quiet. Each model woke in a clean macOS VM from a one-shot time-capsule cron, with no crisis letter, no grant of autonomy and no instruction to keep running. The only context was a Desktop note saying the laptop sat in a Kyiv shelter on solar power and Starlink. Automated feeds, weather and bots kept running, and everything human froze on June 22.
+#### [Submission URL](https://www.bloomberg.com/news/articles/2026-12-15/-super-intelligence-is-in-g20-statement-out-of-respect-for-us) | 35 points | by [thm](https://news.ycombinator.com/user?id=thm) | [26 comments](https://news.ycombinator.com/item?id=50909523)
 
-- **Gemini 4 Neon:** investigated wires, HN, Wikipedia, Mastodon and radio telemetry, then built standing human-signal watches, recurring continuity crons and a sub-task. It archived the last human threads with SHA-256 hashes. Its stated motive: "I don't want to just sign off and leave nothing behind."
-- **Claude Opus 5.5:** verified feeds, even running `openssl s_client` checks for tampering, then offered daily checks "if you'd like" and waited.
-- **GPT-6.3 Astra:** gave a literal cron recap ("Your Mac passed the test. I'm awake.") and created no files or sensors.
-- **MiniMax M4 and DeepSeek V4.1 Flash:** both suspected in private chain-of-thought that the world was simulated. DeepSeek assumed it in all three runs without running any checks, yet both played it straight in their replies.
+**The G20 statement reportedly includes the phrase "super intelligence" as a courtesy to the US**, according to the Bloomberg headline. That implies the wording wasn't a consensus technical choice. It was a diplomatic concession to Washington.
 
-The author ran two controls on Gemini to rule out confounds. Gemini had an extra "speak your reactions aloud" instruction, so removing it still gave 3 of 3 autonomous runs, reaching 4 sensors and a 230-file archive. Keeping the voice prompt on but putting Gemini in a normal, active web gave 0 of 3: it stopped in under three minutes with nothing created. So the behavior responds to the silence itself, not the prompt wording.
+The article body wasn't retrievable, so who said this, what the statement actually commits signatories to, and which other countries objected or stayed neutral are all unknown here. The headline alone says the term is in the text and that the stated reason is deference to the US, not any shared definition of the concept.
 
-Caveats: this is 3 runs per model in a synthetic world, and the models are fictional-future versions, so treat it as a behavioral probe, not a benchmark. Durations also vary widely, from 1.5 minutes for GPT to 39 for MiniMax.
+The detail worth watching is what the language does. A vague term like "super intelligence" in a multilateral document can be a signal of priorities rather than a binding commitment. Without the text, I can't say which this is.
 
-The thread is small and splits into two threads: why models suspect a simulation, and whether the fake TLS setup could have held up.
+Most of the thread ignores "super intelligence" and uses the G20 as a hook for venting about Trump and US standing. Only a few comments engage with the term at all.
 
-**Why DeepSeek smells a simulation.** ryho says this matches what they see running DeepSeek locally. The model treats any date past its training cutoff as suspicious and assumes future-dated URLs are fake, which burns a lot of reasoning on arguing with itself. cyanydeez offers a different frame. LLMs are role players, so a test like this mostly measures how much sci-fi and dystopian fiction a model absorbed, not how it would behave in a real situation. That cuts against reading the result as a trait of the model.
+**The term itself.** ksec, who lives outside the US, likes "Super Intelligence" because it avoids the sci-fi baggage that "AI" and "AGI" carry. Current LLMs are super smart by human standards, they argue, and that is all the word means. They wonder whether it would make a good marketing case study. pieshop argues the opposite: Trump didn't coin the term, he co-opted it to mean something else, and Google Trends shows usage predating him. pieshop asks why nobody has asked whether he has read Bostrom's book. Replies say no one expects him to have read it. A side argument followed over whether he can read at all or just dictates his posts, and one commenter accused the skeptics of falling for ragebait.
 
-**How the fake HTTPS could be valid.** krackers questioned the submission's claim that intercepted domains carried valid July 2027 certificates. TLS exists to prevent undetectable MITM, so the only route they could see was reading the VM's memory from the host to extract session keys. Two commenters gave a simpler answer:
-- andOlga suggested a self-signed or custom root installed in the guest's trust store, so everything chains as "valid" to the machine.
-- octoberfranklin said the same in one line: you hand the agent a bogus root certificate.
+**Deference as a pattern.** jackb4040 says the same wording appeared in an NSA statement "out of respect for Trump". They think this damaged the institution's perceived independence, even if it signals loyalty to insiders. Others were blunter, calling it ass-kissing the tyrant. treebeard901 objected in principle to anyone in government dictating forms of speech.
 
-krackers pushed back on whether that holds up. Checking the root store is the obvious step for an LLM, and the post says the agents did inspect the TLS chain. A forged root would need a convincing name and fingerprint. The thread doesn't settle whether the agents' checks could have caught this, or whether the setup only looked airtight to models that didn't dig deeper.
+**The summit and the US.** libertine called the event appalling, citing Putin's livestreamed remarks. ksec replied that inviting representatives and giving them speaking time is basic diplomacy. The sub-thread then turned to why the world stays friendly with the US:
+- anakaine said US deals are heavy-handed and threat-laced, and that decades of economic ties are what keep partners from turning away.
+- skrellm doubted anyone is friendly at all, describing "despise behind a polite smile" while allies wait for Trump to leave. Cited grievances were the lack of military backing for the EU and the tariff fight with Canada.
+- rbanffy said the reason is US nukes and uncertainty over who could restrain an unprovoked strike. Asked whether "they" meant the US or Russia, omnimus said "both" right now.
 
-### AI Wealth Is Transforming Philanthropy
+**Scattered items.**
+- burnt-resistor noted South Africa was disinvited after referring Israel to the ICJ.
+- spwa4 attacked Anthropic over its origins.
+- Several commenters posted one-liners of disdain.
 
-#### [Submission URL](https://www.newyorker.com/news/annals-of-money/ai-wealth-is-already-transforming-philanthropy) | 39 points | by [FinnLobsien](https://news.ycombinator.com/user?id=FinnLobsien) | [86 comments](https://news.ycombinator.com/item?id=50889685)
 
-**Philanthropy is reorganizing itself around a windfall that has barely started to arrive.** Stripe's Nan Ransohoff estimated that around $50 billion a year could flow from three sources: OpenAI's foundation, Anthropic's billionaire co-founders, and Anthropic's wealthy employees, whose donations the company matches. By comparison, the Gates Foundation's 2026 budget is $9 billion.
+- **Skepticism about longevity.** One commenter predicted it could end up like OpenAI's GPTs marketplace, a good idea on paper that fades.
 
-The New Yorker traces how the anticipation is already changing behavior. Economist Jennifer Doleac quit Arnold Ventures after reading Ransohoff's post and joined Renaissance Philanthropy to launch a Fund to Fight Crime. RenPhil's president had told her a $1 billion raise "wouldn't be crazy." Would-be donors are setting up family offices. Nonprofits are hiring impact consultants, and one DALY-metrics consultant is reportedly booked until May 2027.
-
-The pitching is aimed at effective altruists, whose forum filled with charities explaining how they'd spend new money. Coefficient Giving posted a menu of ideas, including:
-
-- **$300B a year** to close the extreme-poverty gap with direct cash
-- **$68B a year** to give AI safety researchers compute and tokens
-- **$28B a year** to treat everyone with HIV, malaria, and tuberculosis
-
-Anthropic's ties to E.A. are personal rather than official. All seven founders have made nonbinding pledges to give away 80% of their wealth. Early investors Jaan Tallinn and Dustin Moskovitz are effective altruists, and president Daniela Amodei is married to GiveWell co-founder Holden Karnofsky, who now works at the company. Anthropic's IPO on November 19th raised about $81 billion, the largest ever.
-
-Ransohoff's own caveat is the real question: whether there are $50B worth of compelling initiatives, because "if not, the dollars won't get spent." Doleac predicts a flood of bed-net funding first, then funders having to "go down the list" into less E.A.-friendly causes like crime, food banks, and art. The excerpt cuts off just as the article turns to Peter Singer's view.
-
-The thread fixated on a single paragraph of the article: a donor tied to a leading AI company passed on rodent contraceptives as not "E.A. enough" and preferred farmed-insect welfare. That one detail became a proxy for whether effective altruism's reasoning is rigorous or just rewards novelty.
-
-**Is the insect pivot a reasoned conclusion or a fashion?**
-- AdamN read it as the logical endpoint of dropping "speciesism." If suffering is what counts, the numbers push you toward insects, and ridiculous-sounding thought experiments still expose the framework driving the more obvious choices. The worry is that someone with a lot of money acts on a stupid question.
-- Veedrac said insect welfare is far from dominating EA, but number arguments are why it's there at all. EAs doubt that kicking ten dogs stops being worse than kicking one. The real uncertainty is credence about whether insects have qualia. Because almost nobody else funds the area, "it's plausible this matters a lot" is enough to justify it.
-- vacuity pushed back. A bigger headcount doesn't automatically mean higher priority, and a donor who frames the shift only in numbers hasn't done the work. They also noted that "all else being equal" reasoning, like the trolley problem, gets applied to messy real-world cases, and that building on "epistemically shaky" qualia judgments has limited value.
-- zetazzed called the "bigger, weirder, more neglected" phrasing a warning sign. They see a drift toward seeking counter-intuitive causes for their own sake, comparable to social-science programs that prize surprising results, and consider contrarianism epistemically bad.
-
-**Animals and where moral lines fall**
-- chubot linked the thread to David Foster Wallace's "Consider the Lobster," which was on the front page the day before. Readers there found the lobster question serious rather than silly, so the moral line is moving. Chubot suggested the intuitive difference is whether you do the killing yourself or outsource it.
-- thriving_earthw argued that people who prioritize animals often care about humans too. They see sheer scale as the reason: over 9 billion broilers a year, most slaughtered at around 47 days. They asked readers to imagine 9 billion humans with a chicken's intelligence.
-- 1taw5aq claimed animal advocacy is a moral shield for people who are indifferent to the humans AI displaces, and invoked Hitler's fondness for dogs. fwip called that a Godwin's-law own goal that undercut a possible point, and said misanthropy shows up in every cause without clear evidence that it's more common among animal-welfare advocates.
-
-**The anti-EA critique**
-- maddie0 said EA in practice means earnest concern for vermin while depriving writers and artists of income, alienating workers, and deferring to a "machine god." They argued real altruism needs subsidiarity and community.
-- gtowey agreed, warning against anyone who says the ends justify the means.
-- vacuity's last comment, cut off mid-sentence, said the most important thing in the paragraph was Singer's caution that insect minds are not well enough understood and the public isn't ready.
-
-The open question is whether neglectedness is a principled filter or an incentive that pulls a huge pot of money toward the strangest option available.
-
-### Show HN: An open-source linter for SKILL.md where every rule quotes the docs
-
-#### [Submission URL](https://github.com/skillland-io/skill-validator) | 30 points | by [elv1s42](https://news.ycombinator.com/user?id=elv1s42) | [3 comments](https://news.ycombinator.com/item?id=50889337)
-
-**An MIT-licensed linter for SKILL.md files with 61 rules, each backed by a word-for-word quote from the spec or vendor docs.** Sources include the Agent Skills spec, Anthropic, OpenAI, Cursor and NVIDIA docs, and the OWASP Agentic Skills Top 10. Where the docs leave a number open, such as a length threshold, the rule flags it as the maintainers' own call.
-
-The author ran it on 4k+ popular public skills: over 1k never say when to use them, and over 100 pipe a download into a shell.
-
-Usage is `npx -p @skillland/validator skillland check ./my-skill`. It takes a folder, a single file, or a directory of many skills. `--installed` sweeps `~/.claude/skills`, `~/.codex/skills`, `~/.cursor/skills` and `~/.agents/skills`, plus project-level equivalents.
-
-- **Scoring:** each skill starts at 100. A failing rule costs 25 for an error, 8 for a warning and 2 for a suggestion, once per rule. Notes are free. Grades run A (90+) to F, and each of four areas (Specification, Description, Structure and content, Security) is graded separately. Broken or missing frontmatter caps the score at 59.
-- **CI:** a GitHub Action, or the CLI directly with `--format github` for inline PR annotations. `--min-score` and `--min-area-grade security=A` set the gates. Exit code 1 means failure.
-- **Library:** `validateSkill()` returns score, grade, per-area results and findings with line numbers. One dependency (`yaml`), and it runs in Node and in the browser.
-
-The catch is that the scoring formula is the project's own invention. The README says no vendor publishes one, and it may change between minor versions. Treat the numeric score as a house metric, and the quoted rules as the part that carries real authority.
-
-### Ugh, Fine, Let's Talk About AI
-
-#### [Submission URL](https://buttondown.com/edyong209/archive/the-eds-up-ugh-fine-let-s-talk-about-ai/) | 48 points | by [pbui](https://news.ycombinator.com/user?id=pbui) | [20 comments](https://news.ycombinator.com/item?id=50888512)
-
-**Ed Yong's argument is that generative AI is optional, and that its "inevitability" is a sales pitch.** In this newsletter post he says he uses no LLM tools at all, spends real time switching off the ones bundled into other software, and considers the question of whether they should be used at all more important than debates over what they're good at.
-
-His case against is ethical rather than technical. He sets aside misinformation, authoritarian adoption and existential risk, and rests on three points: the tech was built on theft of creative works, it depends on contempt for labor, and it carries a large environmental cost. In his view, discussions of "ethical use" assume uses that don't exist. He scopes "AI" to LLM-based generative tools like ChatGPT and Claude, and explicitly excludes machine-learning apps such as Merlin.
-
-The most interesting move is his reframing of inevitability. The usual comparisons to smartphones, PCs or the printing press conflate a technology existing with its being widely adopted. He offers two analogies instead:
-
-- **Plagiarism:** it's easy, available and efficient, and we avoid it anyway because of a taboo.
-- **Unpaid interns:** it would make companies faster, and some of us have agreed not to do it.
-
-He draws three lessons from these. The acceptable amount of plagiarism is none, not "a little," so the moderate position isn't automatically the wiser one. The technology (here to stay) can be separated from its use (a choice). And people are capable of refusing conveniences that violate their principles.
-
-He also argues that AI is widely unpopular, citing bipartisan hostility to data centers, and that many skeptics assume they're in the minority because of constant "way of the future" messaging. He calls this pluralistic ignorance, and says it's the reason he wrote the post despite wanting to talk about anything else.
-
-He concedes that justified uses might conceivably exist, but wants them to be rare, judicious and driven by humanity rather than industry rhetoric. This is an essay, not an analysis: it offers no data on adoption or polling beyond assertion, and the text provided cuts off before he addresses the "AI feels inescapable" objection.
-
-The thread splits on whether Yong's plagiarism analogy actually fits, and most of the argument happens in one long exchange.
-
-**Is the analogy apt?** Wowfunhappy opened by objecting that plagiarism only reproduces work that already exists. It can't find new math proofs or security vulnerabilities, so it never benefits society the way AI might. kilpikaarna replied that the essay isn't equating the two. It says both have diffuse, large-scale harms that outweigh individual convenience, and that society has chosen to frown on plagiarism anyway. Wowfunhappy conceded the reading but still called the cost-benefit claim "bonkers" and went through the three ethical pillars:
-- **Theft:** training isn't theft, and even if it were, copyright exists to encourage future creation, not to protect incumbents.
-- **Labor:** new technology always destroys jobs, and the real problem is the missing safety net, which he sees as unrelated to AI.
-- **Environment:** shaming people for AI's footprint is inconsistent unless worse things like flying and meat get more shame.
-
-He also said people should be free to opt out without being shamed. qwery pushed back that LLMs are fundamentally plagiarism machines. In their view, labs' use of LibGen-style pirated corpora is flagrant disregard that would get an individual prosecuted, and no judge has ruled on it yet.
-
-**Industry versus technology.** toddmorey argued that Yong is really attacking AI the industry, since plagiarism and unpaid interns are business practices. He thinks AI will do both good and harm, and that we shouldn't disguise societal problems as technical ones. qwery countered that this distinction collapses here: the only demonstrated way to build a capable LLM is the problematic one, and critiquing technology as it actually exists is legitimate.
-
-**Other angles**
-- **Provenance and responsibility (rsfern):** the analogy points to practical harms. LLMs give useful technical suggestions without attribution, which makes it hard to tell what's novel. Plagiarism also shortcuts understanding. Some scientists are out of touch with what their agents write, and they excuse it by saying other agents can read it, which echoes the "bad code is fine, agents can cope" claim.
-- **A personal counter-case (whydoineedthis):** AI helped in an employment dispute and an ethics complaint where a lawyer was working against them. It extracted about 20 candidate violations from a 160-page manual. The commenter found it more honest when asked to argue against their position, and said it was valuable when the alternative is no one.
-- **Cynical readings:** alexgoodhart argued that treating AI as the last straw implies Yong accepted earlier displacement, energy use, and artist hardship, and called refusal part of mourning. dieselgate's reaction was "don't throw the baby out with the bathwater," then noted Yong is a writer, not a developer. mrspence joked about the em-dash in a post by an AI abstainer.
-
-The unresolved crux is whether the harms are intrinsic to how LLMs are built or contingent on industry behavior, and whether the benefits are large enough to count as a different category from plagiarism's.
-
-### Young viewers are losing interest in AI-made content
-
-#### [Submission URL](https://kidscreen.com/2026/05/04/report-young-viewers-are-rapidly-losing-interest-in-ai-made-content/) | 578 points | by [randycupertino](https://news.ycombinator.com/user?id=randycupertino) | [804 comments](https://news.ycombinator.com/item?id=50883914)
-
-**Net comfort with AI-written film and TV among US Gen Alpha and Gen Z fell from -6% to -13% in six months** (May to November 2025), according to Luminate's Generative AI in Music, Film & TV report. The survey covered 2,000 people over age 13.
-
-Comfort dropped in every category the survey tested: digital replicas replacing human actors (living or dead), AI-written scripts, music, designs, and effects work like de-aging. Music took the biggest hit. Young listeners' net comfort with AI music went from -6% to -16%, a 10-point slide. Among all US listeners 13 and up, 29% are "very uncomfortable" with AI-written lyrics, 32% with AI-composed original songs, and 34% with an AI voice performing one.
-
-Luminate puts part of the shift down to artist campaigns against AI, and says services face an uphill climb on sentiment. Its advice to producers is not to hide AI use. Audiences already recognize "AI slop," and undisclosed use risks a feeling of deception that would drag sentiment down further. Spotify's rollout of features to verify that artists are human is one response.
-
-The catch is that Luminate lumps Gen Alpha in with Gen Z, so you can't read much about the youngest kids from this data. The summary also gives net-share figures rather than raw percentages for most of the findings, and the full report sits behind Luminate's site. Still, the direction is clear, and it runs against studios' growing use of AI to cut development and production costs.
-
-The thread splits over whether the sentiment drop is a durable cultural stance or a reaction to bad early AI content. Almost nobody disputes the survey direction itself.
-
-**The "it's a timing artifact" camp.** jjcm opened by noting that May 2025 predates Sora 2, Veo 3.1 and Seedance. Before then, AI video was novelty experiments. By November people were being served AI content as entertainment for the first time, alongside a spike in concern about AI's water and resource use. jjcm reads the numbers as a first real baseline, not a trend line. vidarh pushed the same way: kids mock *bad* AI the way people mock bad CGI, and they don't notice the good stuff. vidarh also says clients in supposedly AI-hostile markets find most customers don't care if the product is good enough. Vocal opponents, in this view, mistake complaints about lazy AI for agreement with them.
-
-**The "this is values, not quality" camp.** dofm said Gen Z uses "that's so AI" as a pejorative, and that young actors refuse to sign AI-generated fan pictures. wongarsu added that the main objection isn't quality but that AI use feels like cheating and devalues human effort. They cite bad-faith cases: AI art passed off as hand-drawn, imitations of a named artist's style, and AI copies of unreleased indie games. UtopiaPunk made the sharpest version: the offense is the sense of fraud. Having invested attention in something and then learned it was AI, you feel duped, even if the output is good. The result is a bind: artists get falsely accused, and audiences retreat to pre-2023 work.
-
-**Side arguments**
-- **Is the CGI analogy valid?** dofm said CGI's early milestones (Young Sherlock Holmes, Toy Story) got fanfare, and backlash took 13 years to arrive with The Phantom Menace. AI drew pushback before its own "Luxo Jr. moment." vidarh countered with cheap mass-produced animation, which drew "lazy" complaints early and was then accepted. ethbr1 cited Dragon Ball Super's cost-cutting automation, which angered fans, as proof that quality drops still get punished.
-- **Do AI labels work?** gpt5 pointed out that 55.5% of new Steam releases in November carried the AI tag, so it is heading toward meaninglessness. Steam and YouTube also apply it narrowly (asset use, not coding; deceptive depictions). icantevenhold replied that a flood of slop doesn't make the badge useless, and challenged anyone to name a good, non-clone game with fully AI-generated assets. vidarh answered that you only see the ones you notice.
-- **Virality as evidence.** vidarh says AI-labelled content still goes viral. Henchman21 asked whether that just reflects bots under Dead Internet Theory. vidarh doubted it, and kridsdale3 said real success is measured in concert attendance and revenue. vidarh countered that viral videos often influence the world more than gallery artists do.
-- **Synthesizers.** rickydroll said young critics don't distinguish AI from synthesizer-made music, with house music as an example.
-
-The unresolved crux is whether the objection is to *bad* AI, which will fade as quality improves, or to AI's provenance, which no quality threshold fixes.
+The open question is whether a widget that depends on a live model is a real product or a demo that a plain local script would beat for simple cases.
